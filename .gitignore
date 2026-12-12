@@ -1,0 +1,26 @@
+# Secrets: never commit
+.env
+client_secrets.json
+token*.json
+*.pickle
+
+# Local data and generated media
+data/
+output/
+assets/music/
+*.mp4
+*.mp3
+*.wav
+
+# Old manual backup (git history replaces it)
+backup_before_retention/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.vscode/

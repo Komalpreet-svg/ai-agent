@@ -1,0 +1,238 @@
+# Improvement Plan: Better Storytelling & Better Editing
+
+## Channel Definition (decided 2026-12-12)
+
+| | Decision |
+|---|---|
+| **Channel idea** | **"Get smarter about AI, and smarter with AI."** |
+| **Topic** | **AI only**, not general tech. Mostly evergreen content (useful for months), news only when it's big. |
+| **Viewer** | Students, working professionals, anyone curious about AI. Written for a **smart beginner**: no jargon, every technical word explained, one everyday analogy per video. |
+| **Format** | **Daily YouTube Shorts** (9:16). Skip a day rather than post a weak one. |
+| **Voice** | Your own voice, cloned with an AI voice tool. edge-tts stays as the fallback. |
+| **Value we add** | The clearest explanation, tips that are **actually tested**, and our own take. Not speed: we don't race big news channels. |
+
+### Short types (weekly mix, adjusted later from retention data)
+
+| Type | What it is | Example | Per week |
+|---|---|---|---|
+| ① **Use AI Smarter** | One practical skill for one specific situation. The agent **tests the tip on a real AI** and shows the real prompt + real answer as on-screen cards. | "Make AI quiz you before an exam, not just summarize your notes" | ~3 |
+| ② **AI Is Changing…** | Real impact on jobs, studying, health, daily life, based on reliable sources | "What AI is actually changing in a doctor's day" | ~2 |
+| ③ **How AI Works** | Simple evergreen explainer with an analogy | "Why AI confidently makes things up" | ~1 |
+| ④ **AI News Explained** | Only when news is big: what happened, what it means for you | "What the new model actually means for you" | ~1 (or swap for another type) |
+
+Rules for type ①: one situation per Short (no "10 tips" lists), no brand logos or product screenshots (our own designed cards only), and never claim a result we didn't see in the test.
+
+---
+
+## How we work
+
+**One step at a time.** For each step:
+
+1. Claude makes the change for that step only.
+2. We run the "Verify" checks together.
+3. You check the result (read the script / watch the video) and score it.
+4. Only when you say "OK" do we mark the step ✅ and move to the next one.
+
+If a step makes things worse, we undo it before moving on.
+
+Status: ⬜ not started · 🔄 in progress · ✅ done · ⏸ skipped
+
+---
+
+## Script Scorecard (used to compare before/after)
+
+Score each script 1–5 on every line. We record the scores in the Progress Log at the bottom.
+
+| # | Question | 1 = bad | 5 = great |
+|---|---|---|---|
+| 1 | **Hook**: would I stop scrolling? | generic statement | surprising fact or sharp question |
+| 2 | **Clear**: would a student with no AI background understand it? | jargon, confusing | plain words, good analogy |
+| 3 | **Story**: is there a reason to care? | list of facts | clear tension: what changed, what it means for me |
+| 4 | **Promise kept**: does the payoff answer the promise? | promise forgotten | promise clearly paid off |
+| 5 | **Own take**: is our opinion spoken in the video? | missing | clear, original insight |
+| 6 | **Ending**: does the loop line flow back into the hook? | repeats hook / call-to-action | flows naturally |
+
+## Video Scorecard
+
+| # | Question | 1 = bad | 5 = great |
+|---|---|---|---|
+| 1 | **Visuals** match what is being said | gradients / random | relevant footage or data card |
+| 2 | **Movement**: does the picture feel alive? | static | real motion, cuts on the beat |
+| 3 | **Captions** easy to follow on mute | plain text | highlighted active word |
+| 4 | **Sound**: voice natural, music + effects fit | robotic / flat | your voice, polished mix |
+| 5 | **Overall**: would I watch to the end? | no | yes |
+
+---
+
+## Step 0: Setup & Baseline ⬜
+
+**Goal:** get the missing pieces in place and record a "before" score, so we can prove each step helps.
+
+**You do:**
+- [ ] Get a free Pexels key at https://www.pexels.com/api/ and add `PEXELS_API_KEY=...` to `.env`
+- [ ] Put 3–5 royalty-free music tracks (YouTube Audio Library, "no attribution required") in `assets/music/`
+
+**Claude does:**
+- [ ] `git init` the project so every step can be undone in one command (local only, nothing goes online)
+- [ ] Add a `--replay <run folder>` option to `main.py` so we can re-run the **same story** after every change. News changes daily, so without this we can't compare fairly. The story is saved to `story.json` in each run folder.
+
+**Verify:**
+- `python main.py --format short --no-upload` produces a video with real Pexels photos (not gradients).
+- `story.json` exists in the run folder, and `--replay` re-uses it.
+- You score the baseline script + video with the scorecards → write the scores in the Progress Log.
+
+---
+
+## Part A: Finding the right stories
+
+### Step 1: Update channel rules ⬜
+**Goal:** the AI knows the new channel definition (AI only, smart-beginner level, the 4 Short types and their rules).
+**Files:** `RULES.md` (the script prompt reads it automatically)
+**Verify:** you read the new `RULES.md` and agree it describes the channel. Replay → script is aimed at beginners.
+
+### Step 2: Short types + topic bank ⬜
+**Goal:** the agent can make all 4 Short types, not only news.
+**Changes:**
+- A topic bank `data/topic_bank.md` with ideas for types ①②③ (Claude drafts 30 starter ideas; you edit or add anytime)
+- `--type smarter|changing|how|news`, plus a weekly mix chosen automatically (see the Short types table)
+- Facts for types ②③ come from reliable sources (official docs, research/lab blogs, major outlets), with the same fact-checking rules as news
+**Files:** new `src/topic_bank.py`, `main.py`, `src/script_writer.py`
+**Verify:** you review the 30 starter ideas: would you watch these? Then generate one script of type ② or ③. Clear? Correct?
+
+### Step 3: "Use AI Smarter" with a real test ⬜
+**Goal:** type ① tips are proven, not just claimed.
+**Changes:**
+- The agent runs the tip's prompt on a real AI and saves the real answer (`tip_test.json`)
+- The script may only describe results that appear in that test
+- The real prompt and a short excerpt of the answer are passed to the video as on-screen cards (built in Step 10)
+**Files:** new `src/tip_tester.py`, `src/script_writer.py`
+**Verify:** read `tip_test.json` and the script. Does the tip really work? Does the script match the real answer?
+
+### Step 3b: AI-only news + AI-focused sources ⬜
+**Goal:** when type ④ runs, it picks only important AI stories.
+**Changes:**
+- Drop non-AI tech stories; score "does this change something for students or professionals?"
+- Add AI-focused sources (candidates to test: AI sections of major outlets, AI lab blogs)
+- Keep the existing rules: 2+ independent outlets, never a lone blog/social post. If no story is strong enough, use another type that day.
+**Files:** `src/trend_finder.py`, `config.py`, `main.py`
+**Verify:** run story collection only → print the top 10. Are they all AI and worth a video?
+
+---
+
+## Part B: Storytelling (script)
+
+### Step 4: Stronger AI model ⬜
+**Goal:** the current default `gemini-3.5-flash-lite` is fast but weak at storytelling.
+**Options:** `LLM_PROVIDER=claude` + `ANTHROPIC_API_KEY` (paid, best writing), or a stronger, non-"lite" Gemini model via `GEMINI_MODEL`.
+**Files:** `.env`, maybe `config.py`
+**Verify:** replay the baseline story → compare scorecard. Note the cost per script (it matters at one video per day).
+
+### Step 5: Angle finder ("story brief") ⬜
+**Goal:** before writing, the AI decides *why this matters to a student or professional*.
+**Change:** a new first AI call returns a short brief: the surprise, what changed, what it means for the viewer, the one question the Short answers, an everyday analogy, and our take.
+**Files:** `src/script_writer.py`; the brief is saved as `brief.json` in the run folder.
+**Verify:** read `brief.json`. Is the angle interesting? Is the analogy correct? Is it based only on the sources?
+
+### Step 6: Explainer story prompt ⬜
+**Goal:** the script explains a story built on the brief, not a list of facts.
+**Changes:**
+- Story shape: hook → what happened (simple words) → why it matters to you → our take → loop line
+- Plain-language rules: define every technical word, use the analogy, no jargon
+- The `own_take` must be **spoken** in the payoff scene
+- The promise must be a question that the payoff answers
+- One example script we like per Short type (4 total), stored in `prompts/examples/`
+- **Test the length:** current 60–95 words (~25–35 s) vs 90–130 words (~35–50 s)
+**Files:** `src/script_writer.py`, `src/compliance_checker.py` (length limits), new `prompts/` folder
+**Verify:** replay → script scorecard lines 2–5 should go up. All fact checks still pass.
+
+### Step 7: AI editor (review + rewrite) ⬜
+**Goal:** a second AI pass judges the script like a YouTube editor and fixes weak scenes.
+**Change:** the editor scores the draft on the Script Scorecard; any line below 4 → rewrite with notes (max 1 rewrite). The editor's notes are saved to `editor_report.txt`.
+**Files:** new `src/script_editor.py`, `main.py`
+**Verify:** compare draft vs edited script side by side. Are the edits actually better? Still fact-correct?
+
+---
+
+## Part C: Voice & video editing
+
+### Step 8: Your voice ⬜
+**Goal:** narration in your own voice, unique to the channel, and safe under YouTube policy.
+**Decision (2026-12-12): Option B, Hybrid.** How it will work: the script passes the checks → the agent shows you the "own take" line → you record it on your phone and drop the file into the run folder → the agent renders the video with the clone + your real line.
+
+**Options considered:**
+- **A. Record yourself** (safest for monetization): the agent writes the script, you read it into your phone (~5 min/day), the agent does everything else. Caption timing comes from free local speech-to-text.
+- **B. Hybrid** (recommended start): the cloned voice reads the script, but you record the **"own take" line** yourself, and record a full Short yourself some days.
+- **C. Full clone:** the cloned voice reads everything. It's allowed if disclosed and the content is valuable, but it's the most "automated-looking" option.
+
+**Clone tools:** ElevenLabs (best quality, paid plan) or a free open-source clone on your Mac (lower quality, harder setup).
+**Changes:** new voice provider in `src/voiceover.py`, chosen in `.env`; edge-tts stays as the fallback. Word timings for captions must still work.
+**Verify:** listen. Does it sound like you? Natural pacing? Captions still in sync?
+
+**YouTube policy checklist (applies to every option):**
+- [ ] Keep the AI disclosure on (`containsSyntheticMedia=True`, already in `src/youtube_uploader.py`). A cloned voice is realistic synthetic content, so it must be disclosed.
+- [ ] Clone **only your own voice**. Never anyone else's.
+- [ ] Voice samples stay private (your Mac / your voice-tool account only).
+- [ ] Channel "About" says: "Narration uses an AI clone of my own voice; I write, test and review every video."
+- [ ] Never present the voice as a doctor, lawyer or financial expert, and no medical/legal/financial advice (YouTube's 2026 "AI personas on sensitive topics" rule).
+- [ ] Don't look mass-produced: rotate the 4 Short types and vary visuals and structure (repetition check stays on).
+- [ ] Really review every video at the `y/N` approval step; don't just press "y".
+- [ ] Keep each run folder (script, sources, tip tests) as proof of original work in case of a wrong flag or appeal.
+- [ ] Before applying for monetization, read YouTube's current YPP policy page; rules change often.
+
+### Step 9: Better visuals: Pexels video clips + smarter search ⬜
+**Goal:** moving footage instead of still photos, and visuals that match the sentence.
+**Changes:**
+- The AI writes concrete, filmable search terms ("student using laptop in library", not "data stream")
+- Use Pexels **Videos** first, then fall back to photos, then gradients
+**Files:** `src/script_writer.py` (visual_query rules), `src/media_fetcher.py`, `src/video_builder.py`
+**Verify:** watch the video, then score Video Scorecard lines 1 and 2. Check every clip is from Pexels (no copyright risk).
+
+### Step 10: Data cards, prompt cards & simple diagrams ⬜
+**Goal:** our own designed visuals where stock footage can't help:
+- **Prompt cards** for type ①: the real prompt typing in, then the real AI answer (from Step 3), as a clean chat-style card with no brand logos
+- **Number cards**: a key number animated (e.g. "2.6%" counting up)
+- **Simple diagrams** for type ③ (e.g. "input → model → output")
+**Files:** new `src/data_cards.py`, `src/video_builder.py`
+**Verify:** prompt cards show exactly the tested prompt and answer; numbers exactly match the narration (quality check stays enforced); diagrams are correct and easy to read on a phone.
+
+### Step 11: Animated captions ⬜
+**Goal:** the spoken word is highlighted in colour and pops in (karaoke style), easy to follow on mute.
+**Files:** `src/voiceover.py` (ASS subtitles instead of SRT), `src/video_builder.py`
+**Verify:** captions stay in sync with the voice, and the YouTube Shorts buttons don't cover them.
+
+### Step 12: Transitions + sound effects ⬜
+**Goal:** quick whip/zoom transitions between scenes, a soft whoosh on cuts and a pop on numbers. The sounds are generated locally, so there's no copyright risk.
+**Files:** `src/video_builder.py`
+**Verify:** feels energetic but not noisy; voice always clearly on top.
+
+---
+
+## Part D: Daily routine & learning
+
+### Step 13: Daily routine ⬜
+**Goal:** one simple daily command (or a scheduled job) that makes the day's Short and waits for your approval.
+**Changes:** if no story or explainer passes the quality checks, it **skips the day** and tells you why. The `y/N` approval step stays.
+**Verify:** run it 3 days in a row. Did it pick well? How long did your review take?
+
+### Step 14: Audience retention feedback ⬜
+**Goal:** learn *where* viewers drop off, and feed that into the next script's prompt.
+**Needs:** `client_secrets.json` (YouTube API) and about 2 weeks of uploaded Shorts.
+**Files:** `src/metrics.py`, `src/store.py`, `src/script_writer.py`
+**Verify:** the next script prompt includes a note like "viewers drop at second 8 in news Shorts (context too slow)". Also compare which Short type and length hold viewers better.
+
+---
+
+## Later (not now)
+- **AI Tool Spotlight** Shorts: need real screen recordings of the tool working. Stock footage can't show a tool. Revisit after Step 14.
+- Weekly long-form video, once the Shorts find an audience.
+
+---
+
+## Progress Log
+
+| Date | Step | Script score (H/C/S/P/T/E) | Video score (V/M/C/S/O) | Notes / decision |
+|---|---|---|---|---|
+| 2026-12-12 | Plan | – | – | Channel defined: AI only, smart-beginner level, daily Shorts, cloned voice |
+| 2026-12-12 | Plan | – | – | Mostly evergreen: 4 Short types ("Use AI Smarter" with tested tips is the main one); news only when big |
+| 2026-12-12 | Plan | – | – | Voice: Option B (clone + your real "own take" line) |
+| | 0 Baseline | | | |

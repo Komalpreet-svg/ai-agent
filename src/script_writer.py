@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import re
+import requests
+from google import genai
+from config import BASE_DIR, Config
+from src.trend_finder import StoryCandidate
+
+
+@dataclass
+class Scene:
+    narration: str
+    visual_query: str
+    on_screen_text: str
+    beat: str = ""  # hook | promise | context | payoff | loop | takeaway
+
+
+@dataclass
+class ClaimSource:
+    claim: str
+    source_url: str
+
+
+@dataclass
+class VideoScript:
+    topic: str
+    title: str
+    title_style: str
+    description: str
+    tags: list[str]
+    own_take: str
+    claims: list[ClaimSource]
+    scenes: list[Scene]
+
+    @property
+    def full_narration(self) -> str:
+        return " ".join(s.narration.strip() for s in self.scenes if s.narration.strip())
+
+
+def _load_channel_rules() -> str:
+    rules_file = BASE_DIR / "RULES.md"
+    if rules_file.exists():
+        return rules_file.read_text(encoding="utf-8").strip()
+    return ""
+
+
+def _build_system_prompt(video_format: str, title_style: str) -> str:
+    if video_format == "long":
+        format_label = "long-form 16:9 YouTube video"
+        length_rule = (
+            "Keep total narration between 350 and 550 words, divided into 8 to 12 scenes "
+            "of 1-3 sentences each."
+        )
+        structure_rule = """Tag every scene with a "beat":
+   - scene 1 = "hook": the most surprising fact or a sharp question, max 16 words. No intro, no greeting.
+   - scene 1 or 2 = "promise": tell the viewer exactly what they will understand by the end.
+   - middle scenes = "context": the facts, in story order (problem -> what happened -> why it matters).
+   - one of the last 2 scenes = "payoff": deliver what the promise said.
+   - last scene = "takeaway": one clear, practical insight to remember. No "subscribe" / "stay tuned"."""
+    else:
+        format_label = "YouTube Short (9:16, 15-40 seconds)"
+        length_rule = (
+            "Keep total narration between 60 and 95 words (15-40 seconds spoken), divided into "
+            "5 to 8 scenes. Each scene is ONE short sentence of 6-16 words. Cut every filler word."
+        )
+        structure_rule = """Tag every scene with a "beat":
+   - scene 1 = "hook": the most surprising fact or a sharp question, max 14 words. It must grab
+     attention in the first second. No intro, no greeting, no "In this video".
+   - scene 1 or 2 = "promise": tell the viewer what they will find out by the end (e.g. "Here's who actually pays for it.").
+   - middle scenes = "context": fast facts, one per scene, in story order.
+   - second-to-last scene = "payoff": deliver exactly what the promise said.
+   - last scene = "loop": a line that flows straight back into the hook when the Short replays,
+     so the end + start read as one sentence. Never end with "subscribe", "stay informed",
+     "follow for more" or any call to action."""
+
+    channel_rules = _load_channel_rules()
+    rules_block = f"\nCHANNEL RULES (MUST FOLLOW):\n{channel_rules}\n" if channel_rules else ""
+
+    return f"""You are a tech commentator writing a {format_label}.
+{rules_block}
+STRICT OUTPUT RULES:
+1. FACT GROUNDING: Use ONLY facts present in the provided SOURCES. Do not invent statistics, quotes, or events.
+   Every number, amount and unit (million vs billion, % etc.) must be copied exactly as the source states it.
+2. NEUTRAL, MULTI-SIDED: Report facts neutrally. If something is one outlet's allegation or opinion,
+   attribute it ("according to ..."). Where sources disagree, say so. Do not adopt a source's loaded framing.
+3. OWN TAKE REQUIRED: Include a clear, original analysis ("own_take") of why this matters, trade-offs, or
+   what happens next. It is analysis, not campaigning: no calls to action like "protect", "fight for", "support", "boycott".
+4. CLAIMS WITH SOURCES: List EVERY factual claim (and every number) used in the narration in "claims",
+   each with the exact source URL it came from, chosen only from the provided SOURCE URLs.
+5. STRUCTURE: {structure_rule}
+6. ON-SCREEN TEXT: each scene's "on_screen_text" is a 2-5 word headline that changes every scene. It may only
+   use words and numbers that appear in that same scene's narration (never round up or change a number).
+   Scene 1's on_screen_text is the visual hook for the very first frame.
+7. LENGTH: {length_rule}
+8. TITLE STYLE: Write the title using the '{title_style}' style (under 65 chars). The title must match what the video delivers.
+9. YOUTUBE MONETIZATION: Zero profanity, zero financial/medical/legal advice ("you should buy", "guaranteed"), and honest metadata (3-5 relevant hashtags max).
+
+Return ONLY valid JSON:
+{{
+  "title": "...",
+  "description": "2-3 sentence summary crediting the source outlets, plus 3-4 hashtags",
+  "tags": ["tech", "ai", "news"],
+  "own_take": "Your 2-3 sentence original analysis",
+  "claims": [
+    {{"claim": "Factual statement from a source", "source_url": "https://..."}}
+  ],
+  "scenes": [
+    {{
+      "beat": "hook",
+      "narration": "...",
+      "visual_query": "2-4 keywords for Pexels photo search",
+      "on_screen_text": "2-5 word headline"
+    }}
+  ]
+}}"""
+
+
+class ScriptFormatError(ValueError):
+    """The AI returned something that could not be parsed into a script."""
+
+
+def _extract_json(raw_text: str) -> dict:
+    cleaned = raw_text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, re.DOTALL)
+    if match:
+        cleaned = match.group(1)
+    elif not cleaned.startswith("{"):
+        # Tolerate a sentence before/after the JSON object.
+        first, last = cleaned.find("{"), cleaned.rfind("}")
+        if first != -1 and last > first:
+            cleaned = cleaned[first : last + 1]
+    return json.loads(cleaned)
+
+
+def _call_gemini(system_prompt: str, user_prompt: str) -> str:
+    if not Config.GEMINI_API_KEY:
+        raise ValueError("GEMINI_API_KEY is missing in .env")
+    client = genai.Client(api_key=Config.GEMINI_API_KEY)
+    response = client.models.generate_content(
+        model=Config.GEMINI_MODEL,
+        contents=f"{system_prompt}\n\n{user_prompt}",
+    )
+    return response.text or ""
+
+
+def _call_claude(system_prompt: str, user_prompt: str) -> str:
+    import anthropic
+
+    if not Config.ANTHROPIC_API_KEY:
+        raise ValueError("ANTHROPIC_API_KEY is missing in .env")
+    client = anthropic.Anthropic(api_key=Config.ANTHROPIC_API_KEY)
+    response = client.beta.messages.create(
+        model=Config.ANTHROPIC_MODEL,
+        max_tokens=16000,
+        system=system_prompt,
+        messages=[{"role": "user", "content": user_prompt}],
+        output_config={"effort": "medium"},
+        # If a safety classifier declines, the API retries on a fallback model inside the same call.
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if response.stop_reason == "refusal":
+        raise RuntimeError("Claude declined to write this script; try a different story.")
+    return "".join(b.text for b in response.content if b.type == "text")
+
+
+def _call_ollama(system_prompt: str, user_prompt: str) -> str:
+    url = f"{Config.OLLAMA_BASE_URL.rstrip('/')}/api/generate"
+    payload = {
+        "model": Config.OLLAMA_MODEL,
+        "prompt": f"{system_prompt}\n\n{user_prompt}",
+        "stream": False,
+        "format": "json",
+    }
+    resp = requests.post(url, json=payload, timeout=120)
+    resp.raise_for_status()
+    return resp.json().get("response", "")
+
+
+def generate_script(
+    story: StoryCandidate,
+    video_format: str = "short",
+    title_style: str = "curiosity_gap",
+    feedback: str = "",
+) -> VideoScript:
+    """Generate a fact-grounded script with own_take and source-linked claims."""
+    system_prompt = _build_system_prompt(video_format, title_style)
+    sources = story.source_texts or [(story.url, story.article_text)]
+    source_urls = ", ".join(url for url, _ in sources)
+    source_blocks = "\n\n".join(
+        f"--- SOURCE {i} ({url}) ---\n{text}" for i, (url, text) in enumerate(sources, start=1)
+    )
+    user_prompt = (
+        f"HEADLINE (as posted, may be loaded or one-sided): {story.title}\n"
+        f"SOURCE URLS: {source_urls}\n"
+        f"OUTLETS COVERING: {', '.join(story.outlets)} ({story.outlet_count} outlets, {story.upvotes} HN upvotes)\n\n"
+        f"SOURCES:\n{source_blocks}\n"
+    )
+    if feedback:
+        user_prompt += f"\nPREVIOUS DRAFT FAILED QUALITY CHECKS. FIX THESE ISSUES:\n{feedback}\n"
+
+    if Config.LLM_PROVIDER == "claude":
+        raw = _call_claude(system_prompt, user_prompt)
+    elif Config.LLM_PROVIDER == "gemini":
+        raw = _call_gemini(system_prompt, user_prompt)
+    elif Config.LLM_PROVIDER == "ollama":
+        raw = _call_ollama(system_prompt, user_prompt)
+    else:
+        raise ValueError(f"Unsupported LLM_PROVIDER: {Config.LLM_PROVIDER}")
+
+    try:
+        data = _extract_json(raw)
+    except json.JSONDecodeError as exc:
+        raise ScriptFormatError(f"AI reply was not valid JSON: {exc}") from exc
+    scenes = [
+        Scene(
+            narration=s["narration"],
+            visual_query=s.get("visual_query", "technology"),
+            on_screen_text=s.get("on_screen_text", "").strip(),
+            beat=str(s.get("beat", "")).strip().lower(),
+        )
+        for s in data.get("scenes", [])
+        if s.get("narration")
+    ]
+    claims = [
+        ClaimSource(
+            claim=c.get("claim", "").strip(),
+            source_url=c.get("source_url", story.url).strip(),
+        )
+        for c in data.get("claims", [])
+        if c.get("claim")
+    ]
+
+    return VideoScript(
+        topic=story.title,
+        title=data.get("title", story.title[:60]),
+        title_style=title_style,
+        description=data.get("description", story.title),
+        tags=data.get("tags", ["tech"]),
+        own_take=data.get("own_take", "").strip(),
+        claims=claims,
+        scenes=scenes,
+    )
