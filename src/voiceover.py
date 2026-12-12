@@ -58,6 +58,22 @@ async def _generate_all_scenes(scenes: list[Scene], work_dir: Path) -> list[Scen
     return results
 
 
+def _merge_split_tokens(words: list[tuple[float, float, str]]) -> list[tuple[float, float, str]]:
+    """The voice engine can split one written word into pieces ("GPT-6.3" -> "GPT-6", ".", "3";
+    "2.6%" -> "2", ".", "6%"). Join them back so captions show the word as written."""
+    merged: list[tuple[float, float, str]] = []
+    for start, end, text in words:
+        if merged:
+            p_start, _, p_text = merged[-1]
+            punctuation_only = all(not ch.isalnum() for ch in text)
+            decimal_part = p_text.endswith(".") and text[:1].isdigit() and p_text[-2:-1].isdigit()
+            if punctuation_only or decimal_part or text[:1] in ".,%":
+                merged[-1] = (p_start, end, p_text + text)
+                continue
+        merged.append((start, end, text))
+    return merged
+
+
 # --- Gemini TTS (official Google API) ---------------------------------------------------------
 GEMINI_PCM_RATE = 24000  # Gemini TTS returns 16-bit mono PCM at 24 kHz
 
@@ -184,7 +200,7 @@ def build_voiceover_and_captions(
 
     for sa in scene_audios:
         # Group words into chunks of 2: big, fast captions that are readable on mute
-        words = sa.word_timings
+        words = _merge_split_tokens(sa.word_timings)
         for i in range(0, len(words), 2):
             chunk = words[i : i + 2]
             if not chunk:
