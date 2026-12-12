@@ -99,7 +99,8 @@ def choose_best_posting_hour_and_style(
     explore_rate: float = 0.2,
 ) -> tuple[int, str]:
     """Epsilon-greedy learner: picks posting hour & title style with highest avg views."""
-    hours = candidate_hours or [9, 12, 15, 18, 20]
+    # Local (IST) hours to test. 18-21 IST = India evening + US East Coast morning; 12 IST as a control.
+    hours = candidate_hours or [12, 18, 19, 20, 21]
     styles = candidate_styles or ["curiosity_gap", "direct_news", "question", "bold_take"]
 
     with _connect() as conn:

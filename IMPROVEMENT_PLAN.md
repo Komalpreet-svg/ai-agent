@@ -239,7 +239,7 @@ If a type fails, we go back and fix that part of Part A/B first.
 ### Step 13: Daily routine ⬜
 **Goal:** one simple daily command (or a scheduled job) that makes the day's Short and waits for your approval.
 **Changes:** if no story or explainer passes the quality checks, it **skips the day** and tells you why. The `y/N` approval step stays.
-Also saves `upload_details.txt` with every video (title, full description with sources + hashtags, tags) ready to copy-paste for **manual upload**. API uploads stay private until Google's YouTube API audit is passed, so uploading by hand is the default for now.
+✅ Done early (2026-12-12): `src/upload_details.py` saves `upload_details.txt` with every run: 3 title options, description with sources + AI disclosure + max 5 hashtags, tags, pinned comment, suggested post time (18-21 IST tested), upload settings, pre-publish checklist and what to check after 24-48h. The API uploader uses the same description and tags. Ready to copy-paste for **manual upload**. API uploads stay private until Google's YouTube API audit is passed, so uploading by hand is the default for now.
 **Verify:** run it 3 days in a row. Did it pick well? How long did your review take?
 
 ### Step 14: Audience retention feedback ⬜

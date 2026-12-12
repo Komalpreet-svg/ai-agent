@@ -13,6 +13,7 @@ from src.metrics import collect_daily_metrics
 from src.script_writer import ScriptFormatError, VideoScript, generate_script
 from src.store import choose_best_posting_hour_and_style, save_video_record
 from src.trend_finder import StoryCandidate, collect_and_rank_stories, gather_sources, is_opinion_host
+from src.upload_details import write_upload_details
 from src.video_builder import assemble_video
 from src.voiceover import build_voiceover_and_captions
 from src.youtube_uploader import upload_to_youtube
@@ -156,6 +157,11 @@ def run_pipeline(
         )
     print("   Quality checks: PASS")
 
+    details = write_upload_details(
+        run_dir, script, posting_hour, video_file=f"final_{video_format}.mp4", allowed_urls=source_urls
+    )
+    print(f"   Upload sheet (title, description, tags, timing): {details}")
+
     if dry_run:
         print(f"\n[Dry Run] Saved script and quality report to: {run_dir}")
         return
@@ -202,6 +208,7 @@ def run_pipeline(
         script,
         posting_hour=posting_hour,
         schedule_publish=not no_schedule,
+        allowed_urls=source_urls,
     )
     save_video_record(
         video_id=video_id,

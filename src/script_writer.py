@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import re
 import requests
@@ -33,6 +33,8 @@ class VideoScript:
     own_take: str
     claims: list[ClaimSource]
     scenes: list[Scene]
+    title_options: list[str] = field(default_factory=list)  # 2 alternative titles for the upload sheet
+    pinned_comment: str = ""  # a question that invites comments, pinned after publishing
 
     @property
     def full_narration(self) -> str:
@@ -71,9 +73,9 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
    - scene 1 or 2 = "promise": tell the viewer what they will find out by the end (e.g. "Here's who actually pays for it.").
    - middle scenes = "context": fast facts, one per scene, in story order.
    - second-to-last scene = "payoff": deliver exactly what the promise said.
-   - last scene = "loop": a line that flows straight back into the hook when the Short replays,
-     so the end + start read as one sentence. Never end with "subscribe", "stay informed",
-     "follow for more" or any call to action."""
+   - last scene = "loop": a complete sentence that leads naturally back into the hook when the Short
+     replays. Do not repeat the hook word for word and do not leave the sentence unfinished.
+     Never end with "subscribe", "stay informed", "follow for more" or any call to action."""
 
     channel_rules = _load_channel_rules()
     rules_block = f"\nCHANNEL RULES (MUST FOLLOW):\n{channel_rules}\n" if channel_rules else ""
@@ -94,13 +96,19 @@ STRICT OUTPUT RULES:
    use words and numbers that appear in that same scene's narration (never round up or change a number).
    Scene 1's on_screen_text is the visual hook for the very first frame.
 7. LENGTH: {length_rule}
-8. TITLE STYLE: Write the title using the '{title_style}' style (under 65 chars). The title must match what the video delivers.
+8. TITLE STYLE: Write the title using the '{title_style}' style (under 60 chars, so it reads fully on a phone).
+   The title must match what the video delivers. Also give 2 different "title_options" in other styles
+   (same honesty rules: no clickbait the video doesn't pay off).
+   "pinned_comment": one short, friendly question that invites viewers to share their own opinion or use case
+   about this topic (not "like and subscribe").
 9. YOUTUBE MONETIZATION: Zero profanity, zero financial/medical/legal advice ("you should buy", "guaranteed"), and honest metadata (3-5 relevant hashtags max).
 
 Return ONLY valid JSON:
 {{
   "title": "...",
-  "description": "2-3 sentence summary crediting the source outlets, plus 3-4 hashtags",
+  "title_options": ["...", "..."],
+  "pinned_comment": "...",
+  "description": "2-3 sentence summary in plain words; the first sentence says what the viewer learns. Credit the source outlets. Plus 3-4 specific hashtags",
   "tags": ["tech", "ai", "news"],
   "own_take": "Your 2-3 sentence original analysis",
   "claims": [
@@ -242,4 +250,6 @@ def generate_script(
         own_take=data.get("own_take", "").strip(),
         claims=claims,
         scenes=scenes,
+        title_options=[str(t).strip() for t in data.get("title_options", []) if str(t).strip()][:2],
+        pinned_comment=str(data.get("pinned_comment", "")).strip(),
     )

@@ -9,6 +9,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from config import BASE_DIR
 from src.script_writer import VideoScript
+from src.upload_details import build_description, build_tags
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -56,6 +57,7 @@ def upload_to_youtube(
     posting_hour: int,
     schedule_publish: bool = True,
     privacy_status: str = "private",
+    allowed_urls: list[str] | None = None,
 ) -> tuple[str, str]:
     """Upload video with AI-voice disclosure (containsSyntheticMedia=True) and optional schedule."""
     youtube = get_youtube_service()
@@ -71,8 +73,9 @@ def upload_to_youtube(
     body = {
         "snippet": {
             "title": script.title[:100],
-            "description": script.description,
-            "tags": script.tags,
+            # Same text as upload_details.txt: summary, sources, channel line, AI disclosure, hashtags
+            "description": build_description(script, allowed_urls),
+            "tags": build_tags(script),
             "categoryId": "28",  # Science & Technology
         },
         "status": status_body,
