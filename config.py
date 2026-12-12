@@ -19,7 +19,11 @@ class Config:
     OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
 
-    TTS_VOICE = os.getenv("TTS_VOICE", "en-US-ChristopherNeural")
+    # Voice: "gemini" (official Google TTS, default) or "edge" (free, unofficial; used as fallback)
+    TTS_PROVIDER = os.getenv("TTS_PROVIDER", "gemini").lower()
+    GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+    GEMINI_TTS_VOICE = os.getenv("GEMINI_TTS_VOICE", "Aoede")
+    TTS_VOICE = os.getenv("TTS_VOICE", "en-US-AvaMultilingualNeural")  # edge-tts voice
     TTS_RATE = os.getenv("TTS_RATE", "+5%")
 
     PEXELS_API_KEY = os.getenv("PEXELS_API_KEY", "")

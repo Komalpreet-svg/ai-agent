@@ -178,6 +178,12 @@ If a type fails, we go back and fix that part of Part A/B first.
 
 ### Step 8: Your voice ⬜
 **Goal:** narration in your own voice, unique to the channel, and safe under YouTube policy.
+**Voice test (2026-12-12):** user liked **Ava** (edge-tts `en-US-AvaMultilingualNeural`) and **Aoede** (Gemini `gemini-3.8-flash-tts`).
+- Now: `TTS_PROVIDER=gemini` (Aoede) with automatic fallback to Ava for the **whole** video.
+- ⚠️ Gemini free tier = **10 voice requests per day** (one per scene, so ~1 Short/day with no room for retries). Needs billing or a one-request-per-video approach.
+- ⚠️ edge-tts is an **unofficial** service: fine for testing, must be replaced (Gemini paid / ElevenLabs paid / own voice) **before monetization**.
+- Gemini gives no word timings: caption timing is estimated per word (good enough for 2-word captions; make exact later).
+
 **Decision (2026-12-12): Option B, Hybrid.** How it will work: the script passes the checks → the agent shows you the "own take" line → you record it on your phone and drop the file into the run folder → the agent renders the video with the clone + your real line.
 
 **Options considered:**

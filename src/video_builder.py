@@ -15,7 +15,11 @@ MAX_SHOT_SECONDS = 2.8
 MUSIC_DIR = BASE_DIR / "assets" / "music"
 MUSIC_EXTS = {".mp3", ".m4a", ".wav", ".aac", ".ogg"}
 
+# The yellow headline is shown only on the hook, for this many seconds; after that, captions only.
+HOOK_HEADLINE_SECONDS = 2.2
+
 FONT_CANDIDATES = [
+    ("/System/Library/Fonts/Avenir Next.ttc", 8),          # macOS brand font, Heavy face
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",   # macOS
     "/Library/Fonts/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Impact.ttf",
@@ -47,43 +51,47 @@ def _run_ffmpeg(args: list[str]) -> None:
 
 
 def _load_font(size: int) -> ImageFont.ImageFont:
-    for path in FONT_CANDIDATES:
+    for entry in FONT_CANDIDATES:
+        path, index = entry if isinstance(entry, tuple) else (entry, 0)
         if Path(path).exists():
-            return ImageFont.truetype(path, size)
+            return ImageFont.truetype(path, size, index=index)
     return ImageFont.load_default(size=size)
 
 
 def _render_headline(text: str, out_png: Path, video_format: str) -> Path:
-    """Big centered headline on a transparent frame, placed in the upper third (clear of captions and UI)."""
+    """Big centered headline on a transparent frame, upper third. No box: a soft blurred shadow
+    keeps it readable on any picture."""
+    from PIL import ImageFilter
+
     w, h = Config.get_dimensions(video_format)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     text = text.strip().upper()
     if text:
         is_long = video_format == "long"
-        font = _load_font(84 if is_long else 96)
-        draw = ImageDraw.Draw(img)
+        font = _load_font(84 if is_long else 104)
+        measure = ImageDraw.Draw(img)
         lines = textwrap.wrap(text, width=22 if is_long else 14) or [text]
-        line_boxes = [draw.textbbox((0, 0), ln, font=font, stroke_width=6) for ln in lines]
+        line_boxes = [measure.textbbox((0, 0), ln, font=font) for ln in lines]
         line_h = max(b[3] - b[1] for b in line_boxes)
-        gap = int(line_h * 0.2)
-        block_h = len(lines) * line_h + (len(lines) - 1) * gap
-        top = int(h * (0.10 if is_long else 0.16))
+        gap = int(line_h * 0.18)
+        top = int(h * (0.10 if is_long else 0.15))
 
-        pad = 36
-        block_w = max(b[2] - b[0] for b in line_boxes)
-        draw.rounded_rectangle(
-            [(w - block_w) // 2 - pad, top - pad, (w + block_w) // 2 + pad, top + block_h + pad],
-            radius=28,
-            fill=(0, 0, 0, 150),
-        )
-        y = top
+        positions, y = [], top
         for ln, box in zip(lines, line_boxes):
-            x = (w - (box[2] - box[0])) // 2 - box[0]
-            draw.text(
-                (x, y - box[1]), ln, font=font, fill=(255, 230, 0, 255),
-                stroke_width=6, stroke_fill=(0, 0, 0, 255),
-            )
+            positions.append(((w - (box[2] - box[0])) // 2 - box[0], y - box[1], ln))
             y += line_h + gap
+
+        shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(shadow)
+        for x, yy, ln in positions:
+            sd.text((x, yy + 6), ln, font=font, fill=(0, 0, 0, 230), stroke_width=10, stroke_fill=(0, 0, 0, 230))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+        img.alpha_composite(shadow)
+
+        draw = ImageDraw.Draw(img)
+        for x, yy, ln in positions:
+            draw.text((x, yy), ln, font=font, fill=(255, 230, 0, 255),
+                      stroke_width=3, stroke_fill=(20, 20, 20, 255))
     img.save(out_png)
     return out_png
 
@@ -102,16 +110,19 @@ def _motion(variant: int, frames: int) -> str:
 
 
 def _build_shot(
-    image: Path, headline_png: Path, frames: int, variant: int, out_clip: Path, video_format: str
+    image: Path, headline_png: Path, frames: int, variant: int, out_clip: Path, video_format: str,
+    headline_until: float | None = None,
 ) -> None:
+    """headline_until: show the headline only for the first N seconds of this shot (None = whole shot)."""
     w, h = Config.get_dimensions(video_format)
     fps = Config.VIDEO_FPS
     # Scale up and center-crop to the exact aspect ratio first, so the subject stays centered and nothing stretches.
     pre_w, pre_h = int(w * 1.5), int(h * 1.5)
+    enable = f":enable='lt(t,{headline_until:.3f})'" if headline_until is not None else ""
     graph = (
         f"[0:v]scale={pre_w}:{pre_h}:force_original_aspect_ratio=increase,crop={pre_w}:{pre_h},"
         f"zoompan={_motion(variant, frames)}:d={frames}:s={w}x{h}:fps={fps},setsar=1[bg];"
-        f"[bg][1:v]overlay=0:0,format=yuv420p[v]"
+        f"[bg][1:v]overlay=0:0{enable},format=yuv420p[v]"
     )
     _run_ffmpeg([
         "-i", str(image),
@@ -173,20 +184,27 @@ def assemble_video(
     variant = 0
     total_seconds = 0.0
     for idx, (images, sa, headline) in enumerate(zip(media_paths, scene_audios, on_screen_texts)):
-        headline_png = _render_headline(headline, work_dir / f"headline_{idx:02d}.png", video_format)
+        # Headline only on the hook scene; every other scene shows captions only.
+        headline_png = _render_headline(headline if idx == 0 else "", work_dir / f"headline_{idx:02d}.png", video_format)
         scene_frames = max(round(sa.duration_sec * fps), 1)
         scene_seconds = scene_frames / fps
+        scene_start = total_seconds
         total_seconds += scene_seconds
 
         shots = max(1, -(-scene_frames // round(MAX_SHOT_SECONDS * fps)))  # ceil division
         base, extra = divmod(scene_frames, shots)
+        shot_start = scene_start
         for k in range(shots):
             frames = base + (1 if k < extra else 0)
             clip_out = work_dir / f"clip_{idx:02d}_{k}.mp4"
             image = images[k % len(images)]
-            _build_shot(image, headline_png, frames, variant % 4, clip_out, video_format)
+            until = HOOK_HEADLINE_SECONDS - shot_start if idx == 0 else None
+            if until is not None and until <= 0:
+                until = 0.0  # hook headline already finished: hide it on this shot
+            _build_shot(image, headline_png, frames, variant % 4, clip_out, video_format, headline_until=until)
             clip_paths.append(clip_out)
             variant += 1
+            shot_start += frames / fps
 
         padded = work_dir / f"padded_{idx:02d}.wav"
         _run_ffmpeg([
@@ -213,12 +231,13 @@ def assemble_video(
     escaped_srt = str(srt_path.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
     # libass measures SRT styles on a 288px-tall virtual canvas (PlayResY=288), not real pixels.
     # Shorts: ~25% up from the bottom (clear of YouTube's Shorts UI). Long-form: just above the bottom edge.
-    margin_v = 20 if video_format == "long" else 72
-    font_size = 20 if video_format == "long" else 24
+    # Smaller, cleaner captions (was size 24 / outline 4): readable on a phone without covering the picture.
+    margin_v = 20 if video_format == "long" else 70
+    font_size = 16 if video_format == "long" else 17
     subtitle_style = (
-        f"FontName=Arial,FontSize={font_size},Bold=1,"
-        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-        f"BorderStyle=1,Outline=4,Shadow=1,Alignment=2,MarginV={margin_v}"
+        f"FontName=Avenir Next,FontSize={font_size},Bold=1,"
+        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H80000000,"
+        f"BorderStyle=1,Outline=1.6,Shadow=1.5,Alignment=2,MarginV={margin_v}"
     )
 
     # Voice is cleaned up (high-pass, light compression) and kept loud; music sits ~25 dB under it
