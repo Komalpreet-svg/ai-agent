@@ -4,6 +4,7 @@ import argparse
 from dataclasses import asdict
 from datetime import datetime
 import json
+from pathlib import Path
 import re
 from config import Config
 from src.compliance_checker import run_quality_checks
@@ -36,6 +37,32 @@ def _pick_story_with_article(candidates: list[StoryCandidate]) -> StoryCandidate
         story.article_text = "\n\n".join(text for _, text in sources)
         return story
     raise RuntimeError("No story had readable text from an independent news source.")
+
+
+STORY_FILE = "story.json"
+
+
+def _save_story(story: StoryCandidate, title_style: str, run_dir: Path) -> None:
+    """Save the exact story + source texts used, so --replay can re-run the same input later."""
+    data = asdict(story)
+    data["title_style"] = title_style
+    (run_dir / STORY_FILE).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _load_story(replay: str) -> tuple[StoryCandidate, str]:
+    """Load story.json from a run folder (or a direct path to story.json)."""
+    path = Path(replay).expanduser()
+    if path.is_dir():
+        path = path / STORY_FILE
+    if not path.exists():
+        raise FileNotFoundError(f"No {STORY_FILE} found at: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    title_style = data.pop("title_style", "curiosity_gap")
+    data["source_texts"] = [tuple(pair) for pair in data.get("source_texts", [])]
+    story = StoryCandidate(**data)
+    if not story.source_texts:
+        raise ValueError(f"{path} has no source texts; it can't be replayed.")
+    return story, title_style
 
 
 def _write_script(story: StoryCandidate, video_format: str, title_style: str, feedback: str = "") -> VideoScript:
@@ -71,22 +98,39 @@ def _prompt_user_approval(script: VideoScript, posting_hour: int) -> bool:
     return answer in {"y", "yes"}
 
 
-def run_pipeline(video_format: str, dry_run: bool, no_schedule: bool, no_upload: bool = False) -> None:
+def run_pipeline(
+    video_format: str,
+    dry_run: bool,
+    no_schedule: bool,
+    no_upload: bool = False,
+    replay: str | None = None,
+) -> None:
     posting_hour, title_style = choose_best_posting_hour_and_style()
-    print(f"0. Learned strategy -> posting hour: {posting_hour:02d}:00, title style: {title_style}")
 
-    print("1. Collecting & ranking stories from Hacker News and tech RSS feeds...")
-    candidates = collect_and_rank_stories()
-    if not candidates:
-        raise RuntimeError("No stories collected.")
-    story = _pick_story_with_article(candidates)
-    print(
-        f"   Top story: '{story.title}' "
-        f"(score={story.score}, upvotes={story.upvotes}, outlets={story.outlet_count})"
-    )
+    if replay:
+        story, title_style = _load_story(replay)
+        print(f"1. Replaying saved story (no news fetch): '{story.title}'")
+    else:
+        print("1. Collecting & ranking stories from Hacker News and tech RSS feeds...")
+        candidates = collect_and_rank_stories()
+        if not candidates:
+            raise RuntimeError("No stories collected.")
+        story = _pick_story_with_article(candidates)
+        print(
+            f"   Top story: '{story.title}' "
+            f"(score={story.score}, upvotes={story.upvotes}, outlets={story.outlet_count})"
+        )
+    print(f"   Posting hour: {posting_hour:02d}:00, title style: {title_style}")
     source_urls = [u for u, _ in story.source_texts]
     for u in source_urls:
         print(f"   Source: {u}")
+
+    # Create the run folder now, so the story is saved even if the script fails the checks.
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_dir = Config.OUTPUT_DIR / f"{timestamp}_{_slugify(story.title)}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = run_dir / "work"
+    _save_story(story, title_style, run_dir)
 
     def check(s: VideoScript):
         return run_quality_checks(
@@ -103,17 +147,14 @@ def run_pipeline(video_format: str, dry_run: bool, no_schedule: bool, no_upload:
         script = _write_script(story, video_format, title_style, feedback=quality.format_report())
         quality = check(script)
 
-    if not quality.passed:
-        raise RuntimeError(f"Quality checks failed twice. Stopping.\n{quality.format_report()}")
-    print("   Quality checks: PASS")
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    run_dir = Config.OUTPUT_DIR / f"{timestamp}_{_slugify(script.title)}"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    work_dir = run_dir / "work"
-
-    (run_dir / "script.json").write_text(json.dumps(asdict(script), indent=2), encoding="utf-8")
+    (run_dir / "script.json").write_text(json.dumps(asdict(script), indent=2, ensure_ascii=False), encoding="utf-8")
     (run_dir / "quality_report.txt").write_text(quality.format_report(), encoding="utf-8")
+
+    if not quality.passed:
+        raise RuntimeError(
+            f"Quality checks failed twice. Stopping. Last draft saved in: {run_dir}\n{quality.format_report()}"
+        )
+    print("   Quality checks: PASS")
 
     if dry_run:
         print(f"\n[Dry Run] Saved script and quality report to: {run_dir}")
@@ -187,6 +228,11 @@ def main() -> None:
     parser.add_argument("--no-upload", action="store_true", help="Render the video, then stop (no approval, no upload)")
     parser.add_argument("--no-schedule", action="store_true", help="Upload as private immediately without publishAt")
     parser.add_argument("--collect-metrics", action="store_true", help="Fetch daily YouTube view counts for learning")
+    parser.add_argument(
+        "--replay",
+        metavar="RUN_FOLDER",
+        help="Re-use the story saved in an earlier run folder (output/<run>/story.json) instead of fetching news",
+    )
     args = parser.parse_args()
 
     if args.collect_metrics:
@@ -197,6 +243,7 @@ def main() -> None:
             dry_run=args.dry_run,
             no_schedule=args.no_schedule,
             no_upload=args.no_upload,
+            replay=args.replay,
         )
 
 

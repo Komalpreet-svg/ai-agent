@@ -4,6 +4,7 @@
 
 | | Decision |
 |---|---|
+| **Channel name** | **Smarter With AI** (new channel, separate from the music channel) |
 | **Channel idea** | **"Get smarter about AI, and smarter with AI."** |
 | **Topic** | **AI only**, not general tech. Mostly evergreen content (useful for months), news only when it's big. |
 | **Viewer** | Students, working professionals, anyone curious about AI. Written for a **smart beginner**: no jargon, every technical word explained, one everyday analogy per video. |
@@ -64,22 +65,30 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 
 ---
 
-## Step 0: Setup & Baseline ⬜
+## Work order (decided 2026-12-12)
 
-**Goal:** get the missing pieces in place and record a "before" score, so we can prove each step helps.
+**Sources → script → test the scripts until they're good → only then video.**
+No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video work starts after the **Script Gate**.
+
+## Step 0: Setup & Baseline Script ✅
+
+**Goal:** get the missing pieces in place and record a "before" **script** score, so we can prove each step helps.
 
 **You do:**
-- [ ] Get a free Pexels key at https://www.pexels.com/api/ and add `PEXELS_API_KEY=...` to `.env`
-- [ ] Put 3–5 royalty-free music tracks (YouTube Audio Library, "no attribution required") in `assets/music/`
+- [x] Pexels key added to `.env` (tested: works)
+- [x] ElevenLabs key added to `.env` (tested: works, free plan, for Step 8)
+- [x] Music in `assets/music/` (4 tracks, loudness-levelled, credits in `credits.txt`)
 
 **Claude does:**
-- [ ] `git init` the project so every step can be undone in one command (local only, nothing goes online)
-- [ ] Add a `--replay <run folder>` option to `main.py` so we can re-run the **same story** after every change. News changes daily, so without this we can't compare fairly. The story is saved to `story.json` in each run folder.
+- [x] `git init` + push to GitHub (`.env`, data and media excluded)
+- [x] Add a `--replay <run folder>` option to `main.py` so we can re-run the **same story** after every change. News changes daily, so without this we can't compare fairly. The story and its source texts are saved to `story.json` in each run folder. (Also: the story and last draft are now saved even when the quality checks fail.)
+- [x] Make the baseline **script** (`--dry-run`, no video). Baseline story: `output/20261212_162202_gpt-6-3-astra` (replay it with `--replay output/20261212_162202_gpt-6-3-astra`)
+
+**Finding:** the same story gives a different script each run, so from now on we compare **2 scripts per test**, not 1.
 
 **Verify:**
-- `python main.py --format short --no-upload` produces a video with real Pexels photos (not gradients).
-- `story.json` exists in the run folder, and `--replay` re-uses it.
-- You score the baseline script + video with the scorecards → write the scores in the Progress Log.
+- `story.json` exists in the run folder, and `--replay` re-uses it without fetching news again.
+- You score the baseline script with the Script Scorecard → write the scores in the Progress Log.
 
 ---
 
@@ -96,6 +105,7 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 - A topic bank `data/topic_bank.md` with ideas for types ①②③ (Claude drafts 30 starter ideas; you edit or add anytime)
 - `--type smarter|changing|how|news`, plus a weekly mix chosen automatically (see the Short types table)
 - Facts for types ②③ come from reliable sources (official docs, research/lab blogs, major outlets), with the same fact-checking rules as news
+- **Idea sources ≠ fact sources.** Ideas come from what real people ask about AI: Reddit questions, Google Trends, YouTube search suggestions and, later, comments on our own videos. These are used for **ideas only, never as facts**.
 **Files:** new `src/topic_bank.py`, `main.py`, `src/script_writer.py`
 **Verify:** you review the 30 starter ideas: would you watch these? Then generate one script of type ② or ③. Clear? Correct?
 
@@ -153,7 +163,18 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 
 ---
 
+## 🚧 Script Gate (before any video work) ⬜
+**Goal:** prove the scripts are good before spending effort on video.
+**Test:** generate 2 scripts of each Short type (8 total) with the finished script pipeline.
+**Pass when:** you score every script **4 or higher on average**, no line below 3, and all fact checks pass.
+If a type fails, we go back and fix that part of Part A/B first.
+
+---
+
 ## Part C: Voice & video editing
+
+### Step C0: Video baseline ⬜
+**Goal:** render one Short from a gate-approved script with the **current** video editor (now with Pexels footage and your music) and score it with the Video Scorecard. This is the "before" for Steps 8–12.
 
 ### Step 8: Your voice ⬜
 **Goal:** narration in your own voice, unique to the channel, and safe under YouTube policy.
@@ -212,6 +233,7 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 ### Step 13: Daily routine ⬜
 **Goal:** one simple daily command (or a scheduled job) that makes the day's Short and waits for your approval.
 **Changes:** if no story or explainer passes the quality checks, it **skips the day** and tells you why. The `y/N` approval step stays.
+Also saves `upload_details.txt` with every video (title, full description with sources + hashtags, tags) ready to copy-paste for **manual upload**. API uploads stay private until Google's YouTube API audit is passed, so uploading by hand is the default for now.
 **Verify:** run it 3 days in a row. Did it pick well? How long did your review take?
 
 ### Step 14: Audience retention feedback ⬜
@@ -225,6 +247,7 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 ## Later (not now)
 - **AI Tool Spotlight** Shorts: need real screen recordings of the tool working. Stock footage can't show a tool. Revisit after Step 14.
 - Weekly long-form video, once the Shorts find an audience.
+- **VideoDB** (cloud video editing/search, paid credits): considered on 2026-12-12 and **not used for the core editor**, because FFmpeg does all planned edits for free on the Mac. Revisit for searching long screen recordings and cutting them into Shorts (AI Tool Spotlight).
 
 ---
 
@@ -235,4 +258,5 @@ Score each script 1–5 on every line. We record the scores in the Progress Log 
 | 2026-12-12 | Plan | – | – | Channel defined: AI only, smart-beginner level, daily Shorts, cloned voice |
 | 2026-12-12 | Plan | – | – | Mostly evergreen: 4 Short types ("Use AI Smarter" with tested tips is the main one); news only when big |
 | 2026-12-12 | Plan | – | – | Voice: Option B (clone + your real "own take" line) |
-| | 0 Baseline | | | |
+| 2026-12-12 | 0 Baseline (script A) | 2/1/2/3/1/1 | – | Jargon, broken loop, no 'why care', take not spoken |
+| 2026-12-12 | 0 Baseline (script B) | 4/3/2/2/1/2 | – | Good concrete hook (tennis); loop repeats hook; take not spoken. User prefers B |
