@@ -12,6 +12,7 @@ from src.media_fetcher import fetch_scene_media
 from src.metrics import collect_daily_metrics
 from src.script_writer import ScriptFormatError, VideoScript, generate_script
 from src.store import choose_best_posting_hour_and_style, save_video_record
+from src.thumbnail import make_thumbnail
 from src.trend_finder import StoryCandidate, collect_and_rank_stories, gather_sources, is_opinion_host
 from src.upload_details import write_upload_details
 from src.video_builder import assemble_video
@@ -184,6 +185,16 @@ def run_pipeline(
         on_screen_texts=[s.on_screen_text for s in script.scenes],
     )
     print(f"   Video ready at: {final_video}")
+
+    if video_format == "short" and media_paths and script.scenes:
+        # One option per picture found for the hook scene; the user picks the clearest.
+        hook_text = script.scenes[0].on_screen_text or script.title
+        for i, picture in enumerate(media_paths[0][:3], start=1):
+            try:
+                make_thumbnail(picture, hook_text, run_dir / f"thumbnail_{i}.png")
+            except Exception as exc:  # a thumbnail must never stop the video
+                print(f"   Thumbnail {i} skipped: {exc}")
+        print(f"   Thumbnails: {run_dir}/thumbnail_*.png")
 
     if no_upload:
         print("[No Upload] Stopping before the approval/upload step.")

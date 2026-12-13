@@ -128,6 +128,12 @@ TAGS (copy)
 PINNED COMMENT (post it yourself right after publishing, then pin it)
 {pinned}
 
+THUMBNAIL
+thumbnail_1.png, thumbnail_2.png, thumbnail_3.png (pick the brightest one where the picture is clear)
+Upload: Studio -> Content -> Shorts -> the Short -> Thumbnail -> Upload file (needs a verified account).
+Feed viewers never see it (the Short plays at once); it shows on your channel page, in search
+and in the home-page Shorts shelf.
+
 UPLOAD SETTINGS
 - Audience: No, it's not made for kids
 - Altered content: Yes (AI voice)

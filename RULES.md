@@ -1,55 +1,78 @@
-# Channel Rules: Monetization, Zero Copyright & Quality
+# Channel Rules: Smarter With AI
 
-Every script, voiceover, and video produced by this agent MUST follow these rules so the channel remains eligible for the YouTube Partner Program (YPP), copyright-free, and high quality.
+Every script, voiceover, and video produced by this agent MUST follow these rules so the channel stays clear, trustworthy, copyright-free and eligible for the YouTube Partner Program (YPP).
 
-## 0. Channel Niche & Content Pillars (Tech & AI Learning)
-- **Target Audience**: Curious learners, builders, and professionals who want to understand tech & AI clearly.
-- **3 Core Pillars**:
-  1. **Tech Market & Industry**: What is actually happening in the tech market and why it matters.
-  2. **How AI Changes the World**: Real-world impact, future of work, and major breakthroughs.
-  3. **New AI Tools & Workflows**: Practical tools and techniques people can actually use in their work.
-- **Practical Takeaway**: Every script should teach the viewer at least one clear, useful insight they can remember or apply.
-
----
-
-## 1. YouTube Monetization & Originality (No Reused Content)
-- **Transformative Value Required**: Never read or copy an article word-for-word. Summarize the core facts in your own words and explain *why* they matter.
-- **Mandatory "Own Take"**: Every video must include an original opinion, technical insight, or forward-looking analysis (`own_take`) that adds human/editorial value.
-- **No Repetitious Templates**: Vary hooks, pacing, and takeaways. Never repeat topics or phrasing from your last 20 videos.
-- **AI & Synthetic Media Disclosure**: Always upload with `containsSyntheticMedia = True` to comply with YouTube's altered/synthetic content policy.
+## 0. Channel Identity
+- **Channel**: Smarter With AI. Promise: "Get smarter about AI, and smarter with AI."
+- **Topic**: AI only, meaning how AI works, how AI is changing the world, and how to use AI smarter. Not general tech (phones, games, gadgets) unless the story is about AI.
+- **Viewer**: students, working professionals and anyone curious about AI. Write for a **smart beginner**: intelligent, busy, but NOT an AI expert.
+- **Our value**: the clearest explanation, plus our own take. Not speed: we never try to be "first" with news.
+- **Short types** (the agent is told which one it is writing):
+  1. **Use AI Smarter**: one practical skill for one specific situation (e.g. revising for an exam). Never a "10 tips" list. Only describe results that were actually tested.
+  2. **AI Is Changing…**: real impact on jobs, studying, health or daily life, based on reliable sources.
+  3. **How AI Works**: a simple, evergreen explainer built around one everyday analogy.
+  4. **AI News Explained**: only for big AI news. Explain what happened and what it means for the viewer.
 
 ---
 
-## 2. Zero Copyright Policy (100% Safe Visuals & Audio)
-- **Visuals**: Only use **Pexels** royalty-free photos (via `PEXELS_API_KEY`) or **locally generated gradient backgrounds**. Never download or embed copyrighted news images, movie/TV clips, or watermarked stock media.
-- **Audio**: Only use `edge-tts` neural voiceover. Background music must be either the soft pad the agent generates itself, or royalty-free tracks you place in `assets/music/` (e.g. from the YouTube Audio Library with no attribution required). Never copyrighted music or third-party audio clips. Music stays quiet under the voice.
-- **Source Attribution**: Credit the original reporting outlet(s) in the video description and list all source URLs in `claims`.
+## 1. Plain Language (the most important rule)
+- **Explain like you're talking to a smart friend who doesn't work in tech.** Short sentences, everyday words.
+- **No unexplained jargon.** If a technical word is needed (e.g. "multimodal", "tokens", "benchmark"), explain it in the same sentence with simple words, or replace it with a plain phrase ("understands video and sound directly").
+- **Benchmark and product names are not facts the viewer can use.** Never say "scores higher on Terminal-Bench 4.1" alone. Say what it means in plain words ("it did better than rival AIs on real coding tasks"), and keep the exact name for the claims list.
+- **Use one concrete picture or everyday analogy** per Short (e.g. "like a student who reads the whole book instead of the summary"). Concrete scenes beat abstract statements: "an AI watching a tennis match and hearing the racket hits" beats "processes video natively".
+- **Always answer "Why should I care?"**: at least one scene must say what this changes for a student, a worker, or everyday life.
+
+---
+
+## 2. Story Shape
+- **Hook (scene 1)**: a surprising fact, a concrete scene, or a sharp question. Max 14 words. Never start with a product name or model number, never "Hey guys", "Welcome back", or "In this video".
+- **Promise (scene 1 or 2)**: one clear question the viewer wants answered (e.g. "So what can you actually do with it?").
+- **Context (middle)**: one fact per scene, in story order, each in plain words.
+- **Payoff (second-to-last scene)**: answers the promise **and speaks our own take**: one original insight about why it matters or what happens next. The `own_take` must be heard in the video, not only written in the metadata.
+- **Loop (last scene)**: a complete sentence that leads naturally back into the hook when the Short replays. It must NOT repeat the hook word for word, and must NOT be an unfinished sentence. Good pattern: end with a line whose meaning sets up the hook's question again in new words.
+- **No call-to-action endings**: no "subscribe", "follow for more", "stay tuned", "stay informed", "let me know".
 
 ---
 
 ## 3. Fact-Grounding & Truthfulness
-- **Article-Only Facts**: Use **only** facts, numbers, and events present in the extracted article text. Never invent statistics, quotes, or details.
-- **Exact Numbers Everywhere**: Every number and unit (million vs billion, %) in the narration must appear in a source, and on-screen text may only show numbers that scene's narration says.
-- **Multiple, Independent Sources**: Prefer stories covered by 2+ outlets. Never build a video on a lone blog, Substack, or social post. Attribute allegations and opinions to whoever made them, and stay neutral: analyse, don't campaign.
-- **Claim Verification**: Every factual claim must be listed with its source URL and reviewed during the `y/N` human approval step before uploading.
+- **Source-only facts**: use only facts, numbers and events present in the provided sources. Never invent statistics, quotes, or details.
+- **Exact numbers**: every number and unit (million vs billion, %) must appear in a source. On-screen text may only show numbers that the same scene's narration says.
+- **Company claims are claims**: a company's own announcement or blog is that company's claim, not independent proof. Attribute it ("OpenAI says…") unless an independent source confirms it.
+- **Multiple, independent sources**: prefer stories covered by 2+ independent outlets. Never build a video on a lone blog, Substack, or social post. Attribute allegations and opinions to whoever made them.
+- **Neutral, not campaigning**: analyse trade-offs; don't campaign ("protect", "fight for", "boycott").
+- **Claims list**: every factual claim and every number must be listed with its source URL and reviewed by a human before upload.
 
 ---
 
 ## 4. Advertiser-Friendly & Community Guidelines
-- **Clean Language**: Zero profanity, slurs, hate speech, or graphic violence.
-- **No Advice-Style Wording**: Never give financial, investment, medical, or legal advice (no "you should buy", "guaranteed profit", "miracle cure", etc.).
-- **Honest Metadata**: Titles (under 65 characters) and descriptions must accurately match the video content. Use 3–5 relevant hashtags max—no keyword stuffing or misleading clickbait.
+- **Clean language**: zero profanity, slurs, hate speech, or graphic content.
+- **No advice**: never give financial, investment, medical, or legal advice ("you should buy", "guaranteed", "cure"). For health, law or money topics, report what is happening; never advise.
+- **No fake experts**: never present the narrator as a doctor, lawyer, financial advisor or other credentialed expert.
+- **Titles start with what the viewer gets or wonders about**, never with a model number ("What AI Hears in a Tennis Match", not "GPT-6.3 Astra: …").
+- **Honest metadata**: titles (under 65 characters) and descriptions must match the video exactly. 3–5 relevant hashtags max. No misleading clickbait.
 
 ---
 
-## 5. Production Quality Standards (Retention)
-- **Hook in 1–3 seconds**: Scene 1 is the most surprising fact or a sharp question (max 14 words), and its headline is on the very first frame. Never "Hey guys", "Welcome back", or a slow intro.
-- **Promise early, payoff late**: Within the first 2 scenes, tell viewers what they'll find out; deliver it in the last 2 scenes.
-- **Story shape**: hook → promise → fast facts in story order → payoff → (Shorts) loop line / (long) takeaway.
-- **Fast pacing**: One short sentence per Shorts scene. The picture or camera move changes at least every ~2.8 seconds, and the on-screen headline changes every scene.
-- **Captions**: Big, bold, 2 words at a time, burned in (many viewers watch muted).
-- **Clear audio**: Voice first; music ducked well under it.
-- **Shorts (`9:16`, `1080x1920`)**: 60–95 words (15–40 seconds), 5–8 scenes, subject centred. The last line leads straight back into the hook so the Short loops. No "subscribe" / "stay informed" endings.
-- **Long-form (`16:9`, `1920x1080`)**: 350–550 words (~2.5–4 minutes), 8–12 scenes, ends on one clear takeaway. Title must match exactly what the video delivers.
-- **Quality Gate**: Every script must pass `run_quality_checks()` (max 1 retry on failure, otherwise stop before rendering).
-- **Improve from data**: Check YouTube Studio → Analytics → Audience retention, and fix the part where viewers drop off in the next video.
+## 5. Originality (YouTube "inauthentic content" policy)
+- **Transformative value**: never read or copy an article. Explain the facts in our own words and add why they matter.
+- **Own take in every video**, spoken in the payoff.
+- **No repetitive templates**: vary hooks, analogies, sentence patterns and endings. Never repeat topics or phrasing from the last 20 videos.
+- **AI disclosure**: always upload with `containsSyntheticMedia = True`.
+
+---
+
+## 6. Zero Copyright Policy
+- **Visuals**: only Pexels royalty-free media or visuals the agent generates itself (gradients, cards, diagrams). Never copyrighted news images, movie/TV clips, watermarked stock, brand logos or product screenshots.
+- **Audio**: voiceover from the configured TTS voice (or the creator's own voice / own voice clone). Background music only from `assets/music/` (YouTube Audio Library, "no attribution required", see `assets/music/credits.txt`) or the locally generated pad. Music always stays well under the voice.
+- **Source attribution**: credit the original outlets in the description and list all source URLs in `claims`.
+
+---
+
+## 7. Production Quality (Shorts, 9:16, 1080x1920)
+- **Length**: 60–95 words (about 25–35 seconds), 5–8 scenes, one short sentence (6–16 words) per scene.
+- **On-screen text**: a 2–5 word headline per scene that changes every scene; scene 1's headline is the visual hook on the first frame.
+- **The first 2 seconds decide everything** (Short #1: 72% swiped away; its first frame was a still, black-and-white tennis photo that looked like sports content, not AI). Scene 1's headline must be the viewer's question or a surprising fact in plain words (e.g. "1 ChatGPT question = how much water?"), never a product or model name. The first shot must be bright and moving, and it must make the AI angle obvious at a glance. The voice starts at 0.0 s.
+- **Pacing**: the picture or camera move changes at least every ~2.8 seconds.
+- **Captions**: big, bold, burned in (many viewers watch muted).
+- **Quality gate**: every script must pass `run_quality_checks()` (max 1 retry), otherwise stop before rendering.
+- **Improve from data**: check where viewers drop off (YouTube Studio → Analytics → Audience retention) and fix that part in the next videos.

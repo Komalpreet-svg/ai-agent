@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import json
 import re
+import time
 import requests
 from google import genai
 from config import BASE_DIR, Config
@@ -48,6 +49,14 @@ def _load_channel_rules() -> str:
     return ""
 
 
+def _load_lessons() -> str:
+    """Real results of published Shorts and what we learned (LESSONS.md, filled in by hand)."""
+    lessons_file = BASE_DIR / "LESSONS.md"
+    if lessons_file.exists():
+        return lessons_file.read_text(encoding="utf-8").strip()
+    return ""
+
+
 def _build_system_prompt(video_format: str, title_style: str) -> str:
     if video_format == "long":
         format_label = "long-form 16:9 YouTube video"
@@ -79,6 +88,12 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
 
     channel_rules = _load_channel_rules()
     rules_block = f"\nCHANNEL RULES (MUST FOLLOW):\n{channel_rules}\n" if channel_rules else ""
+    lessons = _load_lessons()
+    if lessons:
+        rules_block += (
+            "\nLESSONS FROM OUR PUBLISHED SHORTS (real viewer data; apply them, "
+            "and do not repeat these mistakes):\n" + lessons + "\n"
+        )
 
     return f"""You are a tech commentator writing a {format_label}.
 {rules_block}
@@ -143,14 +158,36 @@ def _extract_json(raw_text: str) -> dict:
 
 
 def _call_gemini(system_prompt: str, user_prompt: str) -> str:
+    """Call the main Gemini model; on "busy" errors retry, then fall back to the backup model."""
     if not Config.GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY is missing in .env")
     client = genai.Client(api_key=Config.GEMINI_API_KEY)
-    response = client.models.generate_content(
-        model=Config.GEMINI_MODEL,
-        contents=f"{system_prompt}\n\n{user_prompt}",
-    )
-    return response.text or ""
+    models = [Config.GEMINI_MODEL]
+    if Config.GEMINI_FALLBACK_MODEL and Config.GEMINI_FALLBACK_MODEL != Config.GEMINI_MODEL:
+        models.append(Config.GEMINI_FALLBACK_MODEL)
+    last_error: Exception | None = None
+    for model in models:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=f"{system_prompt}\n\n{user_prompt}",
+                )
+                if model != Config.GEMINI_MODEL:
+                    print(f"   (used backup model {model})")
+                return response.text or ""
+            except Exception as exc:  # google.genai raises ServerError / ClientError
+                message = str(exc)
+                busy = any(code in message for code in ("503", "UNAVAILABLE", "500", "429"))
+                if not busy:
+                    raise
+                last_error = exc
+                if "PerDay" in message:
+                    break  # daily quota: waiting won't help, try the backup model
+                wait = 10 * (attempt + 1)
+                print(f"   {model} is busy, retrying in {wait}s...")
+                time.sleep(wait)
+    raise RuntimeError(f"All Gemini models failed: {last_error}")
 
 
 def _call_claude(system_prompt: str, user_prompt: str) -> str:

@@ -131,11 +131,13 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 
 ## Part B: Storytelling (script)
 
-### Step 4: Stronger AI model ⬜
+### Step 4: Stronger AI model 🟡 (switched; waiting for your scores)
 **Goal:** the current default `gemini-3.5-flash-lite` is fast but weak at storytelling.
 **Options:** `LLM_PROVIDER=claude` + `ANTHROPIC_API_KEY` (paid, best writing), or a stronger, non-"lite" Gemini model via `GEMINI_MODEL`.
 **Files:** `.env`, maybe `config.py`
 **Verify:** replay the baseline story → compare scorecard. Note the cost per script (it matters at one video per day).
+**Result (2026-12-13, water story):** flash-lite failed the checks on the first try 2/2 and wrote fact lists; `gemini-3.8-flash` passed 5/5 on the first try and wrote scripts with tension. Switched to `gemini-3.8-flash` (free) with automatic retry and fallback to flash-lite (it returned 503 "high demand" 2 of 5 times). OpenAI key added but has no credits.
+**Also added:** `LESSONS.md`, real results from each published Short, read by the script writer before every script.
 
 ### Step 5: Angle finder ("story brief") ⬜
 **Goal:** before writing, the AI decides *why this matters to a student or professional*.
@@ -266,3 +268,6 @@ If a type fails, we go back and fix that part of Part A/B first.
 | 2026-12-12 | Plan | – | – | Voice: Option B (clone + your real "own take" line) |
 | 2026-12-12 | 0 Baseline (script A) | 2/1/2/3/1/1 | – | Jargon, broken loop, no 'why care', take not spoken |
 | 2026-12-12 | 0 Baseline (script B) | 4/3/2/2/1/2 | – | Good concrete hook (tennis); loop repeats hook; take not spoken. User prefers B |
+| 2026-12-13 | Short #1 live (GPT-6.3 Astra, 0:27) | – | – | ~23h: 446 views, 122 engaged, 0.6 h watch time, 0 subs, **stayed 27.7% / swiped 72.3%**, avg view 0:13 (~48%), 3 likes, 0 shares. Views stopped after ~3h. First frame (B&W still tennis photo + "AI WATCHES TENNIS") reads as sports, not AI; topic (a model launch) is low-stakes for a beginner; title started with the model number. Middle scenes ("New AI model", server room) likely lose viewers: check the retention graph when ready. Next: bright, moving first shot; hook = the viewer's own question |
+| 2026-12-13 | 4 Model test (water story) | lite 3/4/2/3/2/3, 3/3/2/3/2/3 · 3.8-flash 3/3/4/4/3/2, 4/3/4/4/4/2 (Claude's scores) | – | 3.8-flash clearly better; with LESSONS.md all 3 new scripts opened on the viewer's question. Endings still weak; opinions not always attributed |
+| 2026-12-13 | Short #2 made (water, 0:32) | hand-polished from script 6 | – | First frame: pouring water + "DOES CHATGPT WASTE WATER?"; Ava voice; 94 words. Check its numbers on 2026-12-14/15 and add to LESSONS.md |
