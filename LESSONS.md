@@ -10,7 +10,7 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 ---
 
 ## Short #2: Does ChatGPT waste water? (posted 2026-12-13, ~20:00 IST, 0:33)
-**Numbers after ~22h:** **stayed to watch 50.3% / swiped away 49.7%** (Short #1: 27.7%) · watch time 3.4 h (Short #1: 0.6 h) · 15 likes · 1 comment · 0 subscribers · traffic: Shorts feed 75%, **YouTube search 25%**.
+**Numbers after ~23h:** **547 engaged views** (Short #1: 122) · **stayed to watch 50.4% / swiped away 49.6%** (Short #1: 27.7%) · avg view 0:20 of 0:33 (**~61%**; Short #1: ~48%) · watch time 3.4 h (Short #1: 0.6 h) · 15 likes · **4 shares** (Short #1: 0) · 1 comment · 0 subscribers · traffic: Shorts feed 75%, **YouTube search 25%**. YouTube kept showing it for ~15 hours (Short #1 stopped after ~3 hours).
 
 **What worked (keep doing this):**
 1. The stay rate nearly doubled after we changed only the opening: a bright first frame showing the hook's object (water being poured) plus the viewer's own question as the headline.
