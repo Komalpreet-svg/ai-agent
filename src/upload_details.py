@@ -36,7 +36,9 @@ def _hashtag(word: str) -> str:
 
 def build_hashtags(script: VideoScript) -> list[str]:
     """Up to 5 hashtags: the script's own, then its tags, always ending with the channel hashtag."""
-    candidates = HASHTAG_RE.findall(script.description) + [_hashtag(t) for t in script.tags]
+    # Long search phrases ("why does ChatGPT make things up") are good tags but silly hashtags.
+    short_tags = [t for t in script.tags if len(t.split()) <= 2]
+    candidates = HASHTAG_RE.findall(script.description) + [_hashtag(t) for t in short_tags]
     seen, out = {CHANNEL_HASHTAG.lower()}, []
     for h in candidates:
         if len(h) > 1 and h.lower() not in seen and h.lower() not in ("#tech", "#news"):  # too generic to help

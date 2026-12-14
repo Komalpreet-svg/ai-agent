@@ -54,9 +54,13 @@ def make_thumbnail(media_path: Path, text: str, out_png: Path) -> Path:
     font = _load_font(150)
     measure = ImageDraw.Draw(img)
     lines = textwrap.wrap(text, width=11) or [text]
-    while len(lines) > 4:  # very long hooks: smaller font, wider lines
-        font = _load_font(font.size - 15)
-        lines = textwrap.wrap(text, width=13)
+    while len(lines) > 4:  # very long hooks: wider lines
+        lines = textwrap.wrap(text, width=len(max(lines, key=len)) + 2)
+    # Shrink until the widest line fits inside 90% of the width (wide letters like M and W).
+    size = 150
+    while size > 60 and max(measure.textlength(ln, font=font) for ln in lines) > w * 0.90:
+        size -= 6
+        font = _load_font(size)
     boxes = [measure.textbbox((0, 0), ln, font=font) for ln in lines]
     line_h = max(b[3] - b[1] for b in boxes)
     gap = int(line_h * 0.2)
