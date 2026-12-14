@@ -9,6 +9,23 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 
 ---
 
+## Short #2: Does ChatGPT waste water? (posted 2026-12-13, ~20:00 IST, 0:33)
+**Numbers after ~22h:** **stayed to watch 50.3% / swiped away 49.7%** (Short #1: 27.7%) · watch time 3.4 h (Short #1: 0.6 h) · 15 likes · 1 comment · 0 subscribers · traffic: Shorts feed 75%, **YouTube search 25%**.
+
+**What worked (keep doing this):**
+1. The stay rate nearly doubled after we changed only the opening: a bright first frame showing the hook's object (water being poured) plus the viewer's own question as the headline.
+2. A title that is a question people actually type into YouTube ("Does ChatGPT waste water?") brought 25% of views from search. Prefer evergreen questions like this over news titles.
+3. Everyday pictures instead of units (a sesame seed, 15 seconds of TV).
+
+**What went wrong:**
+- A viewer commented that the water evaporates and returns to the water cycle, so it isn't "wasted", and told us to do research. Partly fair: our hook said "waste" but never explained what using water means.
+
+**Lessons (do this):**
+4. Loaded words in the hook ("waste", "destroy", "steal") must be explained or answered in the video, or the comments will call it misleading. Prefer neutral words ("use", "cost") unless the script explains the stronger one.
+5. If a topic has a well-known counter-argument (water evaporates, the energy is renewable, etc.), address it in one sentence. That makes the video more trustworthy and pre-empts "do your research" comments.
+
+---
+
 ## Short #1: GPT-6.3 Astra (posted 2026-12-12, 19:53 IST, 0:27)
 **Numbers after ~23h:** 446 views · 122 engaged · **stayed to watch 27.7% / swiped away 72.3%** · avg view 0:13 (~48%) · 3 likes · 0 shares · 0 subscribers. YouTube stopped showing it after ~3 hours.
 
