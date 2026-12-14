@@ -29,6 +29,9 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 ## Short #1: GPT-6.3 Astra (posted 2026-12-12, 19:53 IST, 0:27)
 **Numbers after ~23h:** 446 views · 122 engaged · **stayed to watch 27.7% / swiped away 72.3%** · avg view 0:13 (~48%) · 3 likes · 0 shares · 0 subscribers. YouTube stopped showing it after ~3 hours.
 
+**Update after 48h:** 822 views (was 446), 1.1 h watch time, 0 subscribers. Traffic: Shorts feed 94%, **search 0%**. A second wave of views came on 2026-12-13 between about 20:00 and 23:00 IST, the same evening Short #2 went live. That wave also stopped after about 3 hours.
+**Lesson:** a Short is not dead after day 1. YouTube tests it again in waves, and a new Short that does well seems to send viewers to the older ones, so posting every day matters. A model-name news title got no search traffic, while Short #2's question title got 25%.
+
 **What happened:** 7 of 10 viewers swiped away in the first second.
 - First frame: a black-and-white, nearly still tennis photo with "AI WATCHES TENNIS". It looked like sports content, and nothing said "this is about YOU".
 - Topic: a model launch (GPT-6.3 Astra). It means little to a beginner: "so what?"
