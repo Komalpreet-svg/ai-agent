@@ -7,6 +7,30 @@ Keep each lesson short and concrete: what to do, not just what went wrong.
 Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 "Stayed to watch" 60–70%+ is good. Average % viewed 70–80%+ is good; over 100% means people rewatch.
 
+## Scoreboard (first ~23 hours)
+| # | Topic | Hook type | Stayed to watch | Watch time | Likes | Search share |
+|---|---|---|---|---|---|---|
+| 1 | GPT-6.3 Astra (news) | "Can an AI hear racket hits?" (model news) | 27.7% | 0.6 h | 3 | 0% |
+| 2 | Does ChatGPT waste water? | yes/no question with a surprising, concrete answer (a sesame seed) | **50.4%** | **3.4 h** | **15** | 25% |
+| 3 | Why does ChatGPT make things up? | "why" question with an explained answer (exam analogy) | 42.7% | 2.0 h | 9 | 100% of its latest views |
+
+Only one Short per row, so treat patterns as hints, not proof.
+
+---
+
+## Short #3: Why does ChatGPT make things up? (posted 2026-12-14, ~19:46 IST, 0:34)
+**Numbers after ~23.5h:** 924 views · **stayed to watch 42.7% / swiped away 57.3%** · watch time 2.0 h · 9 likes · 0 subscribers. Views rose for ~4 hours, then flattened (Short #2 kept rising for ~15 hours). In the latest hour, 100% of views came from YouTube search: the evergreen title keeps getting found.
+
+**Compared with Short #2 (better) and Short #1 (worse):**
+- The first frame was a person on a sofa holding her head: a generic "confused" stock pose. Short #2's first frame showed the actual object of the hook (water being poured). Possible lesson: show the thing, not a person reacting.
+- The hook asked "why", and the answer is an explanation (exam analogy). Short #2 asked a yes/no question whose answer was a surprising picture (a sesame seed). Possible lesson: yes/no questions with a surprising, concrete answer hold viewers better than "why" explainers.
+- "AI hallucinations" is a familiar topic; "AI water use" had a surprising answer most people didn't know.
+
+**Lessons (do this, but keep testing):**
+6. Prefer a hook that is a yes/no or "how much" question whose answer is surprising and can be shown as one picture. For "why" topics, open with the most surprising concrete example instead (e.g. "Ask ChatGPT for a birthday it doesn't know: you get three different dates.").
+7. Scene 1 visual = the object or situation the hook is about, not a stock person reacting with a generic emotion.
+8. Evergreen question titles keep bringing search views for days. Keep using them.
+
 ---
 
 ## Short #2: Does ChatGPT waste water? (posted 2026-12-13, ~20:00 IST, 0:33)
