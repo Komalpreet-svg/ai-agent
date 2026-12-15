@@ -24,13 +24,17 @@ Every script, voiceover, and video produced by this agent MUST follow these rule
 
 ---
 
-## 2. Story Shape
-- **Hook (scene 1)**: a surprising fact, a concrete scene, or a sharp question. Max 14 words. Never start with a product name or model number, never "Hey guys", "Welcome back", or "In this video".
-- **Promise (scene 1 or 2)**: one clear question the viewer wants answered (e.g. "So what can you actually do with it?").
-- **Context (middle)**: one fact per scene, in story order, each in plain words.
-- **Payoff (second-to-last scene)**: answers the promise **and speaks our own take**: one original insight about why it matters or what happens next. The `own_take` must be heard in the video, not only written in the metadata.
-- **Loop (last scene)**: a complete sentence that leads naturally back into the hook when the Short replays. It must NOT repeat the hook word for word, and must NOT be an unfinished sentence. Good pattern: end with a line whose meaning sets up the hook's question again in new words.
-- **No call-to-action endings**: no "subscribe", "follow for more", "stay tuned", "stay informed", "let me know".
+## 2. Story Shape: guidelines, NOT a formula
+Every Short gets the shape that fits ITS story. Two Shorts in a row should not feel built from the same template
+(YouTube can demonetize "mass-produced, repetitive" channels).
+- **Must have:**
+  - A hook in the first second: the viewer's own question, a surprising fact, or a concrete scene. Max 14 words. Never a product or model name first, never "Hey guys", "Welcome back", "In this video".
+  - **One everyday analogy or picture** that makes the idea click (a sesame seed, a multiple-choice test).
+  - **Our own take, spoken** in the video: one original insight about why it matters or what to do with it.
+  - After the hook, every scene adds something new. No step-by-step lecturing.
+  - A complete, satisfying last line: a takeaway, a twist, a question, or a line that flows back into the hook. No calls to action ("subscribe", "follow for more", "stay tuned", "let me know").
+- **Shapes to choose from (examples, not a checklist):** question → surprising answer; surprising example → what's really going on; myth → truth; a tiny story with a twist; before → after; "we tested it" → result.
+- **Vary from our recent Shorts:** different hook style, different picture, different ending. The agent is shown our recent openings and endings and must not reuse their sentence patterns.
 
 ---
 
@@ -55,8 +59,8 @@ Every script, voiceover, and video produced by this agent MUST follow these rule
 
 ## 5. Originality (YouTube "inauthentic content" policy)
 - **Transformative value**: never read or copy an article. Explain the facts in our own words and add why they matter.
-- **Own take in every video**, spoken in the payoff.
-- **No repetitive templates**: vary hooks, analogies, sentence patterns and endings. Never repeat topics or phrasing from the last 20 videos.
+- **Own take in every video**, spoken aloud.
+- **No repetitive templates**: no fixed script formula. Vary story shape, hooks, analogies, sentence patterns and endings. Never repeat topics or phrasing from the last 20 videos.
 - **AI disclosure**: always upload with `containsSyntheticMedia = True`.
 
 ---
@@ -76,3 +80,15 @@ Every script, voiceover, and video produced by this agent MUST follow these rule
 - **Captions**: big, bold, burned in (many viewers watch muted).
 - **Quality gate**: every script must pass `run_quality_checks()` (max 1 retry), otherwise stop before rendering.
 - **Improve from data**: check where viewers drop off (YouTube Studio → Analytics → Audience retention) and fix that part in the next videos.
+
+---
+
+## 8. Monetization Readiness (YouTube Partner Program)
+What YouTube reviews when the channel applies: is this channel adding real value, or mass-producing?
+- **Every Short must teach or show something useful** that the viewer didn't know, in our own words, with our own take. Never a read-out of an article.
+- **No fixed formula** (section 2) and no reused content: each video is written for its own story.
+- **Human in the loop:** a person checks the facts, the pictures and the final video before every upload (the upload sheet's checklist).
+- **Honest AI disclosure** on every upload (altered content = Yes) and in the description.
+- **Voice:** before applying to YPP, move off the unofficial edge-tts voice to a licensed voice or the creator's own cloned voice (Step 8 in IMPROVEMENT_PLAN.md).
+- **Pictures:** only licensed stock (Pexels) or our own graphics; check every picture fits the message (no cheating, violence, or brand logos).
+

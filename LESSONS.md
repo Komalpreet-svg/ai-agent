@@ -3,6 +3,7 @@
 The script writer reads this file before every script. After each Short has been live 24–48 hours,
 add its numbers (YouTube Studio → the Short → Insights) and what we learned. Newest first.
 Keep each lesson short and concrete: what to do, not just what went wrong.
+Lessons are evidence from real viewers, not a template: apply what they teach, but keep every Short's shape its own (RULES.md, section 2).
 
 Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 "Stayed to watch" 60–70%+ is good. Average % viewed 70–80%+ is good; over 100% means people rewatch.
@@ -29,7 +30,7 @@ Only one Short per row, so treat patterns as hints, not proof.
 - On average people watched only ~41% of it, the lowest of all three, so the middle probably lost viewers too. The average doesn't show WHERE they left; check the retention graph when it is ready. Our guess: the step-by-step exam analogy (scenes 3–6) after the birthday example. Nobody shared it. Possibly because an explanation is less "send this to a friend" than a surprising fact.
 
 **Lessons (do this, but keep testing):**
-6. Prefer a hook that is a yes/no or "how much" question whose answer is surprising and can be shown as one picture. For "why" topics, open with the most surprising concrete example instead (e.g. "Ask ChatGPT for a birthday it doesn't know: you get three different dates.").
+6. What the hook needs is surprise the viewer can picture. A yes/no question with a surprising answer worked once (#2); for "why" topics, opening with the most surprising concrete example is another way (e.g. "Ask ChatGPT for a birthday it doesn't know: you get three different dates."). These are options, not a formula: vary the hook style from Short to Short.
 7. Scene 1 visual = the object or situation the hook is about, not a stock person reacting with a generic emotion.
 8. Evergreen question titles keep bringing search views for days. Keep using them.
 9. After the surprising fact, every scene must add something NEW to see or learn: no more than one analogy scene, no step-by-step explaining. If the explanation needs more than 2 scenes, cut it down or pick another topic.

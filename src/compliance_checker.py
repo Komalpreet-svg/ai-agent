@@ -71,7 +71,7 @@ def run_quality_checks(
     source_text: str = "",
     source_urls: list[str] | None = None,
 ) -> QualityResult:
-    """Check length, structure (hook/promise/payoff/loop), fact grounding, sources, repetition, wording."""
+    """Check length, hook, ending, variety, fact grounding, sources, repetition, wording."""
     issues: list[str] = []
     warnings: list[str] = []
 
@@ -106,19 +106,29 @@ def run_quality_checks(
         if re.search(pat, first_line, re.IGNORECASE):
             issues.append(f"Weak/generic opening hook detected: '{first_line[:40]}'")
 
-    # 3. Story structure: hook -> promise early -> payoff late -> loop/takeaway
+    # 3. Story shape: no fixed formula. Only the hook position and a real ending are required.
     beats = [s.beat for s in scenes]
     if scenes and beats[0] != "hook":
         issues.append("Scene 1 must be the hook.")
-    if "promise" not in beats[:2]:
-        issues.append("No 'promise' beat in the first 2 scenes (tell viewers what they'll get).")
-    if "payoff" not in beats[-2:]:
-        issues.append("No 'payoff' beat in the last 2 scenes (deliver the promise near the end).")
     last_line = scenes[-1].narration if scenes else ""
-    if is_short and beats[-1:] != ["loop"]:
-        issues.append("Last Short scene must be a 'loop' line that leads back into the hook.")
+    if last_line and not re.search(r"[.!?]['\"”’)]*\s*$", last_line.strip()):
+        issues.append("The last line is unfinished; end on a complete sentence.")
     if not is_short and beats[-1:] != ["takeaway"]:
         warnings.append("Last long-form scene should be a clear 'takeaway'.")
+    # Variety: don't open or end the way a recent Short did (inauthentic-content risk).
+    try:
+        from src.script_writer import recent_openings_and_endings
+
+        def _start(text: str) -> str:
+            return " ".join(re.findall(r"[a-z']+", text.lower())[:3])
+
+        recent = [pair for pair in recent_openings_and_endings() if pair[0].strip() != first_line]
+        if last_line and _start(last_line) in {_start(end) for _, end in recent}:
+            warnings.append(f"Ending starts like a recent Short ('{_start(last_line)}...'); vary it.")
+        if first_line and _start(first_line) in {_start(start) for start, _ in recent}:
+            warnings.append(f"Hook starts like a recent Short ('{_start(first_line)}...'); vary it.")
+    except Exception:  # the variety check must never block a script on its own
+        pass
     for pat in WEAK_ENDING_PATTERNS:
         m = re.search(pat, last_line, re.IGNORECASE)
         if m:

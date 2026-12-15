@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+from pathlib import Path
 import re
 import time
 import requests
@@ -57,6 +58,32 @@ def _load_lessons() -> str:
     return ""
 
 
+def recent_openings_and_endings(limit: int = 10) -> list[tuple[str, str]]:
+    """First and last narration lines of our most recent scripts (newest first, one per topic)."""
+    out_dir = Path(Config.OUTPUT_DIR)
+    seen_topics, pairs = set(), []
+    # Runs that were rendered or hand-finished come first: those are the Shorts viewers actually saw.
+    def _finished(folder: Path) -> bool:
+        return any(folder.glob("*.mp4")) or any(folder.glob("thumbnail*.png")) or (folder / "script_original.json").exists()
+
+    files = sorted(out_dir.glob("*/script.json"), reverse=True)
+    files.sort(key=lambda f: not _finished(f.parent))
+    for script_file in files:
+        try:
+            data = json.loads(script_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        scenes = [sc.get("narration", "").strip() for sc in data.get("scenes", []) if sc.get("narration")]
+        topic = data.get("topic", script_file.parent.name)
+        if not scenes or topic in seen_topics:
+            continue
+        seen_topics.add(topic)
+        pairs.append((scenes[0], scenes[-1]))
+        if len(pairs) >= limit:
+            break
+    return pairs
+
+
 def _build_system_prompt(video_format: str, title_style: str) -> str:
     if video_format == "long":
         format_label = "long-form 16:9 YouTube video"
@@ -76,15 +103,19 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
             "Keep total narration between 60 and 95 words (15-40 seconds spoken), divided into "
             "5 to 8 scenes. Each scene is ONE short sentence of 6-16 words. Cut every filler word."
         )
-        structure_rule = """Tag every scene with a "beat":
-   - scene 1 = "hook": the most surprising fact or a sharp question, max 14 words. It must grab
-     attention in the first second. No intro, no greeting, no "In this video".
-   - scene 1 or 2 = "promise": tell the viewer what they will find out by the end (e.g. "Here's who actually pays for it.").
-   - middle scenes = "context": fast facts, one per scene, in story order.
-   - second-to-last scene = "payoff": deliver exactly what the promise said.
-   - last scene = "loop": a complete sentence that leads naturally back into the hook when the Short
-     replays. Do not repeat the hook word for word and do not leave the sentence unfinished.
-     Never end with "subscribe", "stay informed", "follow for more" or any call to action."""
+        structure_rule = """NO FIXED FORMULA. Choose the shape that fits THIS story, and make it different
+   from our recent Shorts (listed below). Possible shapes, not a checklist:
+   question -> surprising answer -> why it matters; surprising example -> what's really going on;
+   myth -> what's true; a tiny story with a twist; before -> after; "we tested it" -> result.
+   Only these are fixed:
+   - scene 1 (beat "hook") must grab attention in the first second: the viewer's own question, a surprising
+     fact or a concrete scene, max 14 words. No intro, no greeting, no "In this video".
+   - one everyday picture or comparison that makes the idea click.
+   - our own take is SPOKEN somewhere in the video, not only written in "own_take".
+   - after the hook, every scene adds something new; no step-by-step lecturing.
+   - the last line is a complete, satisfying sentence: a takeaway, a twist, a question for the viewer, or a
+     line that flows back into the hook. Never end with "subscribe", "follow for more" or any call to action.
+   Tag each scene's "beat" with what it does (hook, context, example, twist, payoff, takeaway, loop...)."""
 
     channel_rules = _load_channel_rules()
     rules_block = f"\nCHANNEL RULES (MUST FOLLOW):\n{channel_rules}\n" if channel_rules else ""
@@ -93,6 +124,14 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
         rules_block += (
             "\nLESSONS FROM OUR PUBLISHED SHORTS (real viewer data; apply them, "
             "and do not repeat these mistakes):\n" + lessons + "\n"
+        )
+
+    recent = recent_openings_and_endings()
+    if recent:
+        rules_block += (
+            "\nOUR RECENT SHORTS (do NOT reuse these openings, endings or their sentence patterns; "
+            "e.g. if several end with \"So the next time...\" or \"Which brings us back...\", end differently):\n"
+            + "\n".join(f"- opens: \"{a}\" | ends: \"{b}\"" for a, b in recent) + "\n"
         )
 
     return f"""You are a tech commentator writing a {format_label}.

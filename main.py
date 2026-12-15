@@ -136,7 +136,10 @@ def run_pipeline(
 
     def check(s: VideoScript):
         return run_quality_checks(
-            s, video_format=video_format, source_text=story.article_text, source_urls=source_urls
+            # Facts may come from any of the sources, so check against all of them.
+            s, video_format=video_format,
+            source_text="\n\n".join(t for _, t in story.source_texts) or story.article_text,
+            source_urls=source_urls,
         )
 
     print("2. Writing fact-grounded script with AI...")
