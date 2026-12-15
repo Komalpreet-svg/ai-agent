@@ -26,7 +26,7 @@ Only one Short per row, so treat patterns as hints, not proof.
 - The hook asked "why", and the answer is an explanation (exam analogy). Short #2 asked a yes/no question whose answer was a surprising picture (a sesame seed). Possible lesson: yes/no questions with a surprising, concrete answer hold viewers better than "why" explainers.
 - "AI hallucinations" is a familiar topic; "AI water use" had a surprising answer most people didn't know.
 
-- The biggest problem was the middle, not the start: viewers who stayed left after ~14 seconds on average, which is right after the surprising birthday example, when the exam analogy (scenes 3–6) began. Explaining step by step lost them. Nobody shared it: an explanation is less "send this to a friend" than a surprising fact.
+- On average people watched only ~41% of it, the lowest of all three, so the middle probably lost viewers too. The average doesn't show WHERE they left; check the retention graph when it is ready. Our guess: the step-by-step exam analogy (scenes 3–6) after the birthday example. Nobody shared it. Possibly because an explanation is less "send this to a friend" than a surprising fact.
 
 **Lessons (do this, but keep testing):**
 6. Prefer a hook that is a yes/no or "how much" question whose answer is surprising and can be shown as one picture. For "why" topics, open with the most surprising concrete example instead (e.g. "Ask ChatGPT for a birthday it doesn't know: you get three different dates.").
