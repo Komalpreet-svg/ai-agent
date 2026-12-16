@@ -12,6 +12,7 @@ from src.media_fetcher import fetch_scene_media
 from src.metrics import collect_daily_metrics
 from src.script_writer import ScriptFormatError, VideoScript, generate_script
 from src.store import choose_best_posting_hour_and_style, save_video_record
+from src.cleanup import clean_old_runs
 from src.thumbnail import make_thumbnail, save_first_frame
 from src.trend_finder import StoryCandidate, collect_and_rank_stories, gather_sources, is_opinion_host
 from src.upload_details import write_upload_details
@@ -108,6 +109,8 @@ def run_pipeline(
     replay: str | None = None,
 ) -> None:
     posting_hour, title_style = choose_best_posting_hour_and_style()
+    # Starting the next Short: free space from older ones (the newest finished Short is kept).
+    clean_old_runs()
 
     if replay:
         story, title_style = _load_story(replay)
@@ -246,6 +249,7 @@ def main() -> None:
         choices=["short", "long"],
         help="short = 9:16 (Shorts), long = 16:9 (Long-form)",
     )
+    parser.add_argument("--clean", action="store_true", help="Only free space: delete big files of older Shorts")
     parser.add_argument("--dry-run", action="store_true", help="Collect, script, and quality-check only")
     parser.add_argument("--no-upload", action="store_true", help="Render the video, then stop (no approval, no upload)")
     parser.add_argument("--no-schedule", action="store_true", help="Upload as private immediately without publishAt")
@@ -257,6 +261,9 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if args.clean:
+        clean_old_runs()
+        return
     if args.collect_metrics:
         collect_daily_metrics()
     else:

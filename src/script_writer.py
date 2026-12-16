@@ -63,8 +63,7 @@ def recent_openings_and_endings(limit: int = 10) -> list[tuple[str, str]]:
     out_dir = Path(Config.OUTPUT_DIR)
     seen_topics, pairs = set(), []
     # Runs that were rendered or hand-finished come first: those are the Shorts viewers actually saw.
-    def _finished(folder: Path) -> bool:
-        return any(folder.glob("*.mp4")) or any(folder.glob("thumbnail*.png")) or (folder / "script_original.json").exists()
+    from src.cleanup import is_finished as _finished
 
     files = sorted(out_dir.glob("*/script.json"), reverse=True)
     files.sort(key=lambda f: not _finished(f.parent))
