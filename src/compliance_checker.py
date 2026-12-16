@@ -115,6 +115,17 @@ def run_quality_checks(
         issues.append("The last line is unfinished; end on a complete sentence.")
     if not is_short and beats[-1:] != ["takeaway"]:
         warnings.append("Last long-form scene should be a clear 'takeaway'.")
+    # First frame (LESSONS 7, 11): the hook picture must show the object, not a person reacting.
+    if scenes:
+        emotion = re.search(
+            r"\b(angry|yell\w*|scream\w*|shout\w*|confused|shocked|surprised|frustrated|stressed|sad|happy|"
+            r"crying|reaction|reacting|holding head|facepalm)\b",
+            scenes[0].visual_query, re.IGNORECASE)
+        if emotion:
+            warnings.append(f"Scene 1 picture search '{scenes[0].visual_query}' asks for an emotion "
+                            f"('{emotion.group(0)}'); search for the hook's object instead.")
+        if len(scenes[0].on_screen_text.split()) < 3:
+            warnings.append("Scene 1 headline is very short; check it makes sense with the sound off.")
     # Variety: don't open or end the way a recent Short did (inauthentic-content risk).
     try:
         from src.script_writer import recent_openings_and_endings

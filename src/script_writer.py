@@ -148,7 +148,11 @@ STRICT OUTPUT RULES:
 5. STRUCTURE: {structure_rule}
 6. ON-SCREEN TEXT: each scene's "on_screen_text" is a 2-5 word headline that changes every scene. It may only
    use words and numbers that appear in that same scene's narration (never round up or change a number).
-   Scene 1's on_screen_text is the visual hook for the very first frame.
+   Scene 1's on_screen_text is the visual hook for the very first frame. People scroll with the sound off, so it
+   must make sense ON ITS OWN, without the narration: the viewer's question or a plain surprising fact
+   (e.g. "Does ChatGPT waste water?"), never a fragment that needs the voice to make sense.
+   Scene 1's visual_query names the hook's OBJECT, bright and tech-related (e.g. "smartphone chat app screen",
+   "hands typing laptop bright"), never a person's emotion ("angry man", "confused woman", "shocked").
 7. LENGTH: {length_rule}
 8. TITLE STYLE: Write the title using the '{title_style}' style (under 60 chars, so it reads fully on a phone).
    The title must match what the video delivers. Also give 2 different "title_options" in other styles

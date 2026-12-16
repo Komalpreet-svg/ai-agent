@@ -12,7 +12,7 @@ from src.media_fetcher import fetch_scene_media
 from src.metrics import collect_daily_metrics
 from src.script_writer import ScriptFormatError, VideoScript, generate_script
 from src.store import choose_best_posting_hour_and_style, save_video_record
-from src.thumbnail import make_thumbnail
+from src.thumbnail import make_thumbnail, save_first_frame
 from src.trend_finder import StoryCandidate, collect_and_rank_stories, gather_sources, is_opinion_host
 from src.upload_details import write_upload_details
 from src.video_builder import assemble_video
@@ -188,6 +188,7 @@ def run_pipeline(
         on_screen_texts=[s.on_screen_text for s in script.scenes],
     )
     print(f"   Video ready at: {final_video}")
+    save_first_frame(final_video, run_dir)
 
     if video_format == "short" and media_paths and script.scenes:
         # One option per picture found for the hook scene; the user picks the clearest.

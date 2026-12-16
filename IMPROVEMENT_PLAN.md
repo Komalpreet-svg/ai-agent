@@ -208,13 +208,14 @@ If a type fails, we go back and fix that part of Part A/B first.
 - [ ] Keep each run folder (script, sources, tip tests) as proof of original work in case of a wrong flag or appeal.
 - [ ] Before applying for monetization, read YouTube's current YPP policy page; rules change often.
 
-### Step 9: Better visuals: Pexels video clips + smarter search ⬜
+### Step 9: Better visuals: Pexels video clips + smarter search 🟡 (first-frame check done 2026-12-16)
 **Goal:** moving footage instead of still photos, and visuals that match the sentence.
 **Changes:**
 - The AI writes concrete, filmable search terms ("student using laptop in library", not "data stream")
 - Use Pexels **Videos** first, then fall back to photos, then gradients
 **Files:** `src/script_writer.py` (visual_query rules), `src/media_fetcher.py`, `src/video_builder.py`
 **Verify:** watch the video, then score Video Scorecard lines 1 and 2. Check every clip is from Pexels (no copyright risk).
+**Done first (after Short #4):** `src/first_frame.py` looks at 8 photos for the hook scene, drops dark ones, and one Gemini vision call scores each for "shows the hook's object, AI obvious, not a person reacting, nothing unsafe". The best go first. Each run saves `first_frame.png` + `first_frame_report.txt`. Tested on Short #4's real photos: gamer photo too dark (34), the other two 2/10 → WARNING. The script prompt and quality check now also flag emotion searches ("frustrated man yelling") and headlines that need the voice to make sense.
 
 ### Step 10: Data cards, prompt cards & simple diagrams ⬜
 **Goal:** our own designed visuals where stock footage can't help:
@@ -277,3 +278,4 @@ If a type fails, we go back and fix that part of Part A/B first.
 | 2026-12-15 | No fixed formula | – | – | User decision: no template; each Short gets its own shape under RULES §2 guidelines + one analogy, for YPP. Removed the forced hook→promise→payoff→loop check; agent now sees our recent openings/endings and must not reuse them; RULES §8 Monetization readiness. Fix: fact check now uses all sources |
 | 2026-12-15 | Short #4 made (should you be polite to ChatGPT?, 0:34) | AI draft had an invented GPS analogy + over-general advice → rewritten | – | New shape: statement hook (not a question) → study result → catch → older study → own take → surprising Altman ending. First frame: man yelling at computer |
 | 2026-12-16 | Short #4 results after ~24h | Worst stay rate yet: 19.9% stayed, 238 engaged views, 3 likes, 0 shares | – | Cause most likely the first frame: dark gamer-rage stock photo, no AI visible, cryptic headline. Broke our own lessons 3 and 7. Lessons 11–13 added; first-frame check should be enforced (Step 9) |
+| 2026-12-16 | First-frame check built (Step 9, part 1) | Would have flagged Short #4: dark photo dropped, others 2/10, quality warning on 'frustrated man yelling at laptop' | – | Brightness bar 70 so Short #2's kettle (62) is ranked lower, not banned |

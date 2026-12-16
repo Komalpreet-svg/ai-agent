@@ -87,3 +87,26 @@ def make_thumbnail(media_path: Path, text: str, out_png: Path) -> Path:
 
     img.convert("RGB").save(out_png, quality=95)
     return out_png
+
+
+def save_first_frame(video: Path, run_dir: Path) -> Path | None:
+    """Save what a scrolling viewer sees first (0.1 s) as first_frame.png, next to the first-frame report.
+
+    LESSONS.md lesson 11: look at this before every upload. Is it bright, does it show the hook's object,
+    and can you tell it's about AI with the sound off?
+    """
+    out = run_dir / "first_frame.png"
+    try:
+        subprocess.run(
+            [_ffmpeg_binary(), "-loglevel", "error", "-y", "-ss", "0.1", "-i", str(video),
+             "-frames:v", "1", str(out)],
+            check=True,
+        )
+    except Exception as exc:  # a preview must never stop the pipeline
+        print(f"   First-frame preview skipped: {exc}")
+        return None
+    report = run_dir / "work" / "first_frame_report.txt"
+    if report.exists():
+        (run_dir / "first_frame_report.txt").write_text(report.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"   LOOK BEFORE UPLOADING: {out}  (bright? shows the hook's object? AI obvious with sound off?)")
+    return out

@@ -6,6 +6,7 @@ import requests
 from PIL import Image, ImageDraw
 from config import Config
 from src.script_writer import Scene
+from src.first_frame import rank_hook_pictures
 
 GRADIENT_PALETTES = [
     ((15, 23, 42), (30, 58, 138)),    # Deep slate -> royal blue
@@ -79,7 +80,14 @@ def fetch_scene_media(
 
     for idx, scene in enumerate(scenes):
         stem = work_dir / f"media_{idx:02d}"
-        chosen = _fetch_pexels_photos(scene.visual_query, stem, video_format, per_scene)
+        if idx == 0 and video_format == "short":
+            # The first second decides everything: look at more photos and keep the best (src/first_frame.py).
+            candidates = _fetch_pexels_photos(scene.visual_query, stem, video_format, 8)
+            chosen, report = rank_hook_pictures(candidates, scene.on_screen_text, scene.narration, keep=per_scene)
+            (work_dir / "first_frame_report.txt").write_text(report + "\n", encoding="utf-8")
+            print("   " + report.replace("\n", "\n   "))
+        else:
+            chosen = _fetch_pexels_photos(scene.visual_query, stem, video_format, per_scene)
         if not chosen:
             chosen = [
                 _create_gradient_image(
