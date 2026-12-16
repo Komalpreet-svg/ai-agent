@@ -14,8 +14,25 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 | 1 | GPT-6.3 Astra (news) | "Can an AI hear racket hits?" (model news) | 27.7% | ~48% (0:13/0:27) | 0.6 h | 3 | 0 | 0% |
 | 2 | Does ChatGPT waste water? | yes/no question with a surprising, concrete answer (a sesame seed) | **50.4%** | **~61%** (0:20/0:33) | **3.4 h** | **15** | **4** | 25% |
 | 3 | Why does ChatGPT make things up? | "why" question with an explained answer (exam analogy) | 42.7% | **~41%** (0:14/0:34) | 2.0 h | 9 | 0 | 100% of its latest views |
+| 4 | Should you be polite to ChatGPT? | statement about a study ("Researchers were rude to ChatGPT…") | **19.9%** (lowest) | ~38% (0:13/0:34) | – | 3 | 0 | – |
 
 Only one Short per row, so treat patterns as hints, not proof.
+
+---
+
+## Short #4: Should you be polite to ChatGPT? (posted 2026-12-15, ~20:03 IST, 0:34)
+**Numbers after ~24h:** 238 engaged views · **stayed to watch 19.9% / swiped away 80.0%, the worst of all four** · avg view 0:13 of 0:34 (~38%) · 3 likes · 0 shares. Views stopped growing about 2 hours after posting. Retention graph not ready yet.
+
+**What happened:** 8 of 10 people swiped in the first second, so the opening failed, not the middle.
+- First frame: a dark gaming room with a young man screaming at his keyboard. It looked like a gamer-rage video, with nothing showing ChatGPT. It broke lessons 3 and 7 and RULES section 7 (bright, the hook's object, the AI angle obvious): we wrote those lessons and then picked this photo by hand anyway.
+- The headline "RUDE GOT MORE RIGHT" only makes sense after you hear the sentence. On its own it is a puzzle, not a question the viewer has.
+- The hook was a statement about researchers, not the viewer's own question (lesson 1). The title asked the viewer's question; the video's first second didn't.
+- Several things changed at once (new shape, topic, a dark stock photo), so we can't prove which one did it. The first frame is the most likely cause, because the drop happened in the first second.
+
+**Lessons (do this):**
+11. Check the first frame before every upload, as if you were scrolling: is it bright, does it show the hook's object, and can you tell it's about AI with the sound off? If not, change the picture. A screen with a chat app on it beats a person reacting.
+12. The scene 1 headline must make sense on its own, with the sound off. Use the viewer's question or a plain fact ("Rude prompts scored higher?"), not a fragment that needs the narration.
+13. Lessons only help if they are enforced at the moment the photos are chosen. Writing them down was not enough.
 
 ---
 
