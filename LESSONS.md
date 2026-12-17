@@ -15,8 +15,18 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 | 2 | Does ChatGPT waste water? | yes/no question with a surprising, concrete answer (a sesame seed) | **50.4%** | **~61%** (0:20/0:33) | **3.4 h** | **15** | **4** | 25% |
 | 3 | Why does ChatGPT make things up? | "why" question with an explained answer (exam analogy) | 42.7% | **~41%** (0:14/0:34) | 2.0 h | 9 | 0 | 100% of its latest views |
 | 4 | Should you be polite to ChatGPT? | statement about a study ("Researchers were rude to ChatGPT…") | **19.9%** (lowest) | ~38% (0:13/0:34) | – | 3 | 0 | – |
+| 5 | Can AI detectors tell if you used ChatGPT? | yes/no question, bright laptop first frame (first-frame check) | ? (send Engagement tab) | – | 0.6 h | – | – | 0% (100% Shorts feed, last hour) |
 
 Only one Short per row, so treat patterns as hints, not proof.
+
+---
+
+## Short #5: Can AI detectors tell if you used ChatGPT? (posted 2026-12-16, ~20:06 IST, 0:35)
+**Numbers after ~23h:** 326 views · watch time 0.6 h · 0 subscribers · 323 of the 326 views came in the first ~8.5 hours, then it stopped. Last hour: 100% Shorts feed. Stay rate: not seen yet (Engagement tab).
+**First Short through the first-frame check** (bright laptop, sound-off headline). More views than Short #4's 238 engaged views, but these are different metrics; compare stay rates before deciding the opening fixed it.
+
+**Lesson (decided with the channel owner):**
+14. Too many ChatGPT Shorts in a row (4 of 5 titles). Viewers and YouTube see the same thing every day. AI is much more: real problems AI already helps with, and AI hidden in daily life. Rule: at most 1 Short in 3 names one product (RULES.md section 0).
 
 ---
 

@@ -12,6 +12,14 @@ Every script, voiceover, and video produced by this agent MUST follow these rule
   2. **AI Is Changing…**: real impact on jobs, studying, health or daily life, based on reliable sources.
   3. **How AI Works**: a simple, evergreen explainer built around one everyday analogy.
   4. **AI News Explained**: only for big AI news. Explain what happened and what it means for the viewer.
+- **Topic variety (decided 2026-12-17 after 4 of 5 titles named ChatGPT):** AI is much more than ChatGPT.
+  - At most **1 Short in 3** names ChatGPT (or any one product) in the title or hook, and only when the viewer's question really is about it.
+  - Rotate the 4 Short types; don't use the same type twice in a row.
+  - Prefer **real problems AI is already helping with** (health, floods, farming, accessibility, safety, science, daily life)
+    and the AI that viewers use without noticing (phone cameras, maps, spam filters, recommendations).
+  - "AI solves a problem" stories must stay honest, not hype: use an independent source (a study, a journal, a
+    reputable outlet), not only the company's own press release; give a real number; and say the catch or limit
+    in one line (where it doesn't work yet, who checks it, what it can't do).
 
 ---
 

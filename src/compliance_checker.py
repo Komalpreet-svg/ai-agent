@@ -126,6 +126,18 @@ def run_quality_checks(
                             f"('{emotion.group(0)}'); search for the hook's object instead.")
         if len(scenes[0].on_screen_text.split()) < 3:
             warnings.append("Scene 1 headline is very short; check it makes sense with the sound off.")
+    # Topic variety (RULES.md section 0): at most 1 Short in 3 names the same product.
+    try:
+        from src.script_writer import overused_products, recent_titles
+
+        if script.title not in recent_titles():
+            hook = f"{script.title} {first_line}".lower()
+            for product in overused_products():
+                if product.lower() in hook:
+                    warnings.append(f"'{product}' is in 2 of our last 3 titles; choose another angle or product "
+                                    "(at most 1 Short in 3 names it).")
+    except Exception:
+        pass
     # Variety: don't open or end the way a recent Short did (inauthentic-content risk).
     try:
         from src.script_writer import recent_openings_and_endings

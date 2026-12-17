@@ -83,6 +83,38 @@ def recent_openings_and_endings(limit: int = 10) -> list[tuple[str, str]]:
     return pairs
 
 
+PRODUCT_NAMES = ("ChatGPT", "OpenAI", "Gemini", "Claude", "Copilot", "Meta AI", "Grok", "DeepSeek", "Midjourney")
+
+
+def recent_titles(limit: int = 3) -> list[str]:
+    """Titles of our most recent finished Shorts, newest first (for the topic-variety rule)."""
+    from src.cleanup import is_finished
+
+    out_dir = Path(Config.OUTPUT_DIR)
+    titles, seen = [], set()
+    for f in sorted(out_dir.glob("*/script.json"), reverse=True):
+        if not is_finished(f.parent):
+            continue
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        topic = data.get("topic", f.parent.name)
+        if topic in seen:
+            continue
+        seen.add(topic)
+        titles.append(data.get("title", ""))
+        if len(titles) >= limit:
+            break
+    return titles
+
+
+def overused_products(limit: int = 3) -> list[str]:
+    """Products named in 2 or more of the last `limit` titles: don't name them again (RULES.md section 0)."""
+    titles = recent_titles(limit)
+    return [p for p in PRODUCT_NAMES if sum(p.lower() in t.lower() for t in titles) >= 2]
+
+
 def _build_system_prompt(video_format: str, title_style: str) -> str:
     if video_format == "long":
         format_label = "long-form 16:9 YouTube video"
@@ -131,6 +163,13 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
             "\nOUR RECENT SHORTS (do NOT reuse these openings, endings or their sentence patterns; "
             "e.g. if several end with \"So the next time...\" or \"Which brings us back...\", end differently):\n"
             + "\n".join(f"- opens: \"{a}\" | ends: \"{b}\"" for a, b in recent) + "\n"
+        )
+    overused = overused_products()
+    if overused:
+        rules_block += (
+            f"\nTOPIC VARIETY: our recent titles already named {', '.join(overused)} too often. Do NOT put "
+            f"{', '.join(overused)} in the title, the hook or the on-screen text, unless the whole story is only "
+            "about it. AI is much more than one chatbot.\n"
         )
 
     return f"""You are a tech commentator writing a {format_label}.
