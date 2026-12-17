@@ -15,15 +15,16 @@ Benchmarks (rough creator rules of thumb, not official YouTube numbers):
 | 2 | Does ChatGPT waste water? | yes/no question with a surprising, concrete answer (a sesame seed) | **50.4%** | **~61%** (0:20/0:33) | **3.4 h** | **15** | **4** | 25% |
 | 3 | Why does ChatGPT make things up? | "why" question with an explained answer (exam analogy) | 42.7% | **~41%** (0:14/0:34) | 2.0 h | 9 | 0 | 100% of its latest views |
 | 4 | Should you be polite to ChatGPT? | statement about a study ("Researchers were rude to ChatGPT…") | **19.9%** (lowest) | ~38% (0:13/0:34) | – | 3 | 0 | – |
-| 5 | Can AI detectors tell if you used ChatGPT? | yes/no question, bright laptop first frame (first-frame check) | ? (send Engagement tab) | – | 0.6 h | – | – | 0% (100% Shorts feed, last hour) |
+| 5 | Can AI detectors tell if you used ChatGPT? | yes/no question, bright laptop first frame (first-frame check) | 25.9% | **~57%** (0:20/0:35) | 0.6 h | 5 | 0 | 0% (100% Shorts feed, last hour) |
 
 Only one Short per row, so treat patterns as hints, not proof.
 
 ---
 
 ## Short #5: Can AI detectors tell if you used ChatGPT? (posted 2026-12-16, ~20:06 IST, 0:35)
-**Numbers after ~23h:** 326 views · watch time 0.6 h · 0 subscribers · 323 of the 326 views came in the first ~8.5 hours, then it stopped. Last hour: 100% Shorts feed. Stay rate: not seen yet (Engagement tab).
-**First Short through the first-frame check** (bright laptop, sound-off headline). More views than Short #4's 238 engaged views, but these are different metrics; compare stay rates before deciding the opening fixed it.
+**Numbers after ~23h:** 326 views · **83 engaged views** · **stayed to watch 25.9% / swiped 74.1%** · avg view 0:20 of 0:35 (**~57%, second best after #2**) · watch time 0.6 h · 5 likes · 0 shares · 0 subscribers. 323 of the 326 views came in the first ~8.5 hours, then it stopped.
+**First Short through the first-frame check** (bright laptop, sound-off headline). Stay rate rose from 19.9% (#4) to 25.9%: the opening helped a little, but 3 of 4 still swiped. Those who stayed watched well, so the video held; the topic didn't pull people in.
+**Trend:** stayed to watch 50% (#2) → 43% → 20% → 26%: falling while every title said ChatGPT.
 
 **Lesson (decided with the channel owner):**
 14. Too many ChatGPT Shorts in a row (4 of 5 titles). Viewers and YouTube see the same thing every day. AI is much more: real problems AI already helps with, and AI hidden in daily life. Rule: at most 1 Short in 3 names one product (RULES.md section 0).
