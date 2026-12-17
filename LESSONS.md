@@ -27,6 +27,7 @@ Only one Short per row, so treat patterns as hints, not proof.
 **Trend:** stayed to watch 50% (#2) → 43% → 20% → 26%: falling while every title said ChatGPT.
 
 **Lesson (decided with the channel owner):**
+15. (Making Short #6) Stock photos for medical or body topics are risky: Pexels "mammogram" searches returned topless photos (the first-frame check gave them 0 for nudity) and the "x-ray screen" search returned TEETH X-rays, which the check first rated 8/10. Pictures must show the same subject, not a lookalike; the check now scores lookalikes 0-3. For sensitive topics, prefer a symbol everyone knows (the pink ribbon) plus a headline that carries the AI angle.
 14. Too many ChatGPT Shorts in a row (4 of 5 titles). Viewers and YouTube see the same thing every day. AI is much more: real problems AI already helps with, and AI hidden in daily life. Rule: at most 1 Short in 3 names one product (RULES.md section 0).
 
 ---

@@ -72,6 +72,8 @@ Rate each of the {n} photos (numbered from 0 in the order given) from 0 to 10:
 - 0-4: the main subject is a person's face or emotion (yelling, shocked, confused, holding their head),
   even if a device is visible: that is a stock reaction, not the object. Also 0-3 for unrelated scenes
   or photos that look like a different kind of video (gaming setups, sports, fitness).
+The photo must show the SAME subject as the hook, not a lookalike: a dental or teeth X-ray for a breast-cancer
+story, a server room for a phone story, or a robot for a chatbot story is a mismatch and scores 0-3.
 Score 0 if it shows cheating, violence, weapons, blood, nudity, readable brand logos or a real company's product branding.
 
 Reply with ONLY JSON: [{{"i": 0, "score": 7, "why": "five words max"}}, ...]"""
