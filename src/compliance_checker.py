@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
+from config import Config
 from src.script_writer import VideoScript
 from src.store import get_recent_videos
 
@@ -82,13 +83,15 @@ def run_quality_checks(
 
     # 1. Length & scene count
     if is_short:
-        if word_count < 60 or word_count > 95:
-            issues.append(f"Short narration is {word_count} words (expected 60-95 for 15-40 seconds).")
+        lo, hi = Config.short_word_range()
+        if word_count < lo or word_count > hi:
+            issues.append(f"Short narration is {word_count} words (expected {lo}-{hi}).")
         if not 5 <= len(scenes) <= 8:
             issues.append(f"Short has {len(scenes)} scenes (expected 5-8).")
         long_lines = [i + 1 for i, s in enumerate(scenes) if len(s.narration.split()) > 18]
         if long_lines:
             issues.append(f"Scene(s) {long_lines} are over 18 words; keep each Short line punchy.")
+        # (with SHORT_LENGTH=longer, 90-130 words still fit 5-8 scenes of up to 18 words)
     else:
         if word_count < 350 or word_count > 550:
             issues.append(f"Long video narration is {word_count} words (expected 350-550).")
@@ -172,6 +175,38 @@ def run_quality_checks(
                 f"which the narration doesn't say."
             )
 
+    # 4b. Our take is spoken in one scene tagged "take" (Steps 6 and 8)
+    if is_short and script.take_scene_index < 0:
+        issues.append("No scene has beat \"take\": our own take must be SPOKEN in one scene tagged \"take\".")
+
+    # 4c. Cards (Step 10): numbers exactly as narrated, small diagrams, prompt cards only from a real tip test
+    number_cards = 0
+    for idx, s in enumerate(scenes, start=1):
+        card = s.card or {}
+        kind = card.get("kind")
+        if not kind:
+            continue
+        if kind == "number":
+            number_cards += 1
+            value = str(card.get("value", "")).strip()
+            if not value or not number_tokens(value):
+                issues.append(f"Scene {idx} number card has no number ('{value}').")
+            elif not number_tokens(value) <= number_tokens(s.narration):
+                issues.append(f"Scene {idx} number card shows '{value}', which that scene's narration doesn't say.")
+            if len(str(card.get("label", "")).split()) > 5:
+                issues.append(f"Scene {idx} number card label is too long (max 4-5 words).")
+        elif kind == "diagram":
+            steps = card.get("steps") or []
+            if not 2 <= len(steps) <= 4 or any(len(str(st).split()) > 5 for st in steps):
+                issues.append(f"Scene {idx} diagram needs 2-4 steps of max 4 words each.")
+        elif kind == "prompt":
+            if not card.get("prompt"):
+                issues.append(f"Scene {idx} prompt card has no tested prompt (only allowed with a tip test).")
+        else:
+            issues.append(f"Scene {idx} has an unknown card kind '{kind}'.")
+    if number_cards > 2:
+        issues.append(f"{number_cards} number cards; use at most 2 per Short.")
+
     # 5. Fact grounding: every number in the narration must be in the sources and in the claims list
     narration_numbers = number_tokens(narration)
     if source_text:
@@ -187,7 +222,9 @@ def run_quality_checks(
     if not script.claims:
         issues.append("No factual claims with source links listed.")
     else:
-        bad_urls = [c.claim for c in script.claims if not c.source_url.startswith("http")]
+        allowed_local = {u for u in (source_urls or []) if not u.startswith("http")}  # e.g. tip_test.json
+        bad_urls = [c.claim for c in script.claims if not c.source_url.startswith("http")
+                    and c.source_url not in allowed_local]
         if bad_urls:
             issues.append(f"{len(bad_urls)} claim(s) missing valid http(s) source URLs.")
         if source_urls:

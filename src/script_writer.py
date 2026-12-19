@@ -4,11 +4,12 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 import re
-import time
-import requests
-from google import genai
 from config import BASE_DIR, Config
+from src.llm import ask_json, ask_llm, extract_json
 from src.trend_finder import StoryCandidate
+
+PROMPTS_DIR = BASE_DIR / "prompts"
+RETENTION_NOTES = BASE_DIR / "data" / "retention_notes.md"
 
 
 @dataclass
@@ -16,7 +17,11 @@ class Scene:
     narration: str
     visual_query: str
     on_screen_text: str
-    beat: str = ""  # hook | promise | context | payoff | loop | takeaway
+    beat: str = ""  # hook | context | example | twist | take | payoff | takeaway | loop ...
+    # Step 10: our own designed visual for this scene instead of stock footage, e.g.
+    # {"kind": "number", "value": "29%", "label": "more cancers found"}, {"kind": "diagram", "steps": [...]},
+    # {"kind": "prompt", "prompt": "...", "answer": "..."} (type ①, filled from tip_test.json)
+    card: dict | None = None
 
 
 @dataclass
@@ -37,6 +42,15 @@ class VideoScript:
     scenes: list[Scene]
     title_options: list[str] = field(default_factory=list)  # 2 alternative titles for the upload sheet
     pinned_comment: str = ""  # a question that invites comments, pinned after publishing
+    short_type: str = "news"  # Step 2: smarter | changing | how | news
+
+    @property
+    def take_scene_index(self) -> int:
+        """The scene where our own take is spoken (beat "take"), or -1. Step 8: you may record this line."""
+        for i, s in enumerate(self.scenes):
+            if s.beat in {"take", "own_take", "our take"}:
+                return i
+        return -1
 
     @property
     def full_narration(self) -> str:
@@ -56,6 +70,17 @@ def _load_lessons() -> str:
     if lessons_file.exists():
         return lessons_file.read_text(encoding="utf-8").strip()
     return ""
+
+
+def _load_example(short_type: str) -> str:
+    """Step 6: one example script we like per Short type (prompts/examples/<type>.md)."""
+    path = PROMPTS_DIR / "examples" / f"{short_type}.md"
+    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
+
+def _load_retention_notes() -> str:
+    """Step 14: where real viewers dropped off in our published Shorts (written by --collect-metrics)."""
+    return RETENTION_NOTES.read_text(encoding="utf-8").strip() if RETENTION_NOTES.exists() else ""
 
 
 def recent_openings_and_endings(limit: int = 10) -> list[tuple[str, str]]:
@@ -115,7 +140,9 @@ def overused_products(limit: int = 3) -> list[str]:
     return [p for p in PRODUCT_NAMES if sum(p.lower() in t.lower() for t in titles) >= 2]
 
 
-def _build_system_prompt(video_format: str, title_style: str) -> str:
+def _build_system_prompt(video_format: str, title_style: str, short_type: str = "news") -> str:
+    from src.topic_bank import TYPE_INFO
+
     if video_format == "long":
         format_label = "long-form 16:9 YouTube video"
         length_rule = (
@@ -130,9 +157,10 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
    - last scene = "takeaway": one clear, practical insight to remember. No "subscribe" / "stay tuned"."""
     else:
         format_label = "YouTube Short (9:16, 15-40 seconds)"
+        lo, hi = Config.short_word_range()
         length_rule = (
-            "Keep total narration between 60 and 95 words (15-40 seconds spoken), divided into "
-            "5 to 8 scenes. Each scene is ONE short sentence of 6-16 words. Cut every filler word."
+            f"Keep total narration between {lo} and {hi} words, divided into "
+            "5 to 8 scenes. Each scene is ONE or two short sentences, max 18 words. Cut every filler word."
         )
         structure_rule = """NO FIXED FORMULA. Choose the shape that fits THIS story, and make it different
    from our recent Shorts (listed below). Possible shapes, not a checklist:
@@ -142,7 +170,8 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
    - scene 1 (beat "hook") must grab attention in the first second: the viewer's own question, a surprising
      fact or a concrete scene, max 14 words. No intro, no greeting, no "In this video".
    - one everyday picture or comparison that makes the idea click.
-   - our own take is SPOKEN somewhere in the video, not only written in "own_take".
+   - our own take is SPOKEN in exactly one scene, tagged beat "take" (the creator may record that line in
+     their own voice, so it must make sense on its own, max 18 words).
    - after the hook, every scene adds something new; no step-by-step lecturing.
    - the last line is a complete, satisfying sentence: a takeaway, a twist, a question for the viewer, or a
      line that flows back into the hook. Never end with "subscribe", "follow for more" or any call to action.
@@ -150,6 +179,26 @@ def _build_system_prompt(video_format: str, title_style: str) -> str:
 
     channel_rules = _load_channel_rules()
     rules_block = f"\nCHANNEL RULES (MUST FOLLOW):\n{channel_rules}\n" if channel_rules else ""
+    info = TYPE_INFO.get(short_type)
+    if info:
+        rules_block += f"\nSHORT TYPE FOR THIS VIDEO: {info['label']}. {info['guide']}\n"
+    example = _load_example(short_type)
+    if example:
+        rules_block += (
+            "\nAN EXAMPLE SCRIPT WE LIKE FOR THIS TYPE (learn the clarity, tone and pacing; NEVER copy its "
+            "facts, numbers, analogy, opening or ending):\n" + example + "\n"
+        )
+    from src.viral_research import load_viral_insights
+
+    viral = load_viral_insights()
+    if viral:
+        rules_block += (
+            "\nWHAT IS GOING VIRAL IN AI SHORTS NOW (use the patterns for your hook, title and pacing; never copy "
+            "a title, and never trade honesty or fact-grounding for reach):\n" + viral + "\n"
+        )
+    retention = _load_retention_notes()
+    if retention:
+        rules_block += "\nWHERE REAL VIEWERS DROPPED OFF IN OUR SHORTS (fix this in your script):\n" + retention + "\n"
     lessons = _load_lessons()
     if lessons:
         rules_block += (
@@ -191,6 +240,17 @@ STRICT OUTPUT RULES:
    (e.g. "Does ChatGPT waste water?"), never a fragment that needs the voice to make sense.
    Scene 1's visual_query names the hook's OBJECT, bright and tech-related (e.g. "smartphone chat app screen",
    "hands typing laptop bright"), never a person's emotion ("angry man", "confused woman", "shocked").
+6b. PLAIN LANGUAGE (smart beginner): explain every technical word in the same sentence, or replace it with
+   plain words. Use the STORY BRIEF's everyday analogy if it fits. At least one scene says what this changes
+   for a student, a worker or daily life. The script answers the brief's question, and the answer is clear.
+6c. CARDS (optional, our own designed visuals where stock footage can't help), set "card" on a scene:
+   - {{"kind": "number", "value": "29%", "label": "2-4 words"}}: a key number counting up. The value must be
+     said in that same scene's narration, exactly. Max 2 number cards per Short.
+   - {{"kind": "diagram", "steps": ["Your question", "AI guesses next word", "Answer"]}}: 2-4 steps of max
+     4 words, for how-it-works ideas. Max 1 per Short.
+   - {{"kind": "prompt"}}: ONLY for "Use AI Smarter" with a TIP TEST: shows the real tested prompt and the real
+     answer excerpt. Use it on the scene where the narration describes the prompt.
+   Every other scene: "card": null.
 7. LENGTH: {length_rule}
 8. TITLE STYLE: Write the title using the '{title_style}' style (under 60 chars, so it reads fully on a phone).
    The title must match what the video delivers. Also give 2 different "title_options" in other styles
@@ -215,7 +275,8 @@ Return ONLY valid JSON:
       "beat": "hook",
       "narration": "...",
       "visual_query": "2-4 keywords for Pexels photo search",
-      "on_screen_text": "2-5 word headline"
+      "on_screen_text": "2-5 word headline",
+      "card": null
     }}
   ]
 }}"""
@@ -225,140 +286,62 @@ class ScriptFormatError(ValueError):
     """The AI returned something that could not be parsed into a script."""
 
 
-def _extract_json(raw_text: str) -> dict:
-    cleaned = raw_text.strip()
-    match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, re.DOTALL)
-    if match:
-        cleaned = match.group(1)
-    elif not cleaned.startswith("{"):
-        # Tolerate a sentence before/after the JSON object.
-        first, last = cleaned.find("{"), cleaned.rfind("}")
-        if first != -1 and last > first:
-            cleaned = cleaned[first : last + 1]
-    return json.loads(cleaned)
+_extract_json = extract_json  # kept for older imports
 
 
-def _call_gemini(system_prompt: str, user_prompt: str) -> str:
-    """Call the main Gemini model; on "busy" errors retry, then fall back to the backup model."""
-    if not Config.GEMINI_API_KEY:
-        raise ValueError("GEMINI_API_KEY is missing in .env")
-    client = genai.Client(api_key=Config.GEMINI_API_KEY)
-    models = [Config.GEMINI_MODEL]
-    if Config.GEMINI_FALLBACK_MODEL and Config.GEMINI_FALLBACK_MODEL != Config.GEMINI_MODEL:
-        models.append(Config.GEMINI_FALLBACK_MODEL)
-    last_error: Exception | None = None
-    for model in models:
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=model,
-                    contents=f"{system_prompt}\n\n{user_prompt}",
-                )
-                if model != Config.GEMINI_MODEL:
-                    print(f"   (used backup model {model})")
-                return response.text or ""
-            except Exception as exc:  # google.genai raises ServerError / ClientError
-                message = str(exc)
-                busy = any(code in message for code in ("503", "UNAVAILABLE", "500", "429"))
-                if not busy:
-                    raise
-                last_error = exc
-                if "PerDay" in message:
-                    break  # daily quota: waiting won't help, try the backup model
-                wait = 10 * (attempt + 1)
-                print(f"   {model} is busy, retrying in {wait}s...")
-                time.sleep(wait)
-    raise RuntimeError(f"All Gemini models failed: {last_error}")
+_BRIEF_PROMPT = """You are the story editor of "Smarter With AI" (AI explained for students, working professionals
+and curious beginners). BEFORE anyone writes a script, decide the angle. Use ONLY facts in the SOURCES
+(and the TIP TEST, if given). If something isn't in them, don't say it.
+
+Reply ONLY JSON:
+{
+  "surprise": "the one most surprising true fact or result, in plain words",
+  "what_changed": "what happened or what is true, in one plain sentence",
+  "why_viewer_cares": "what this changes for a student or professional, concretely",
+  "question": "the ONE question the Short answers, phrased as the viewer would ask it",
+  "answer": "the short, true answer to that question",
+  "analogy": "one everyday analogy that is accurate (say where it stops being accurate)",
+  "catch": "the limit, caveat or 'but' a fair explainer would mention",
+  "our_take": "our original insight: why it matters or what to do with it (analysis, not advice)",
+  "jargon_to_explain": ["technical words the script must explain or avoid"]
+}"""
 
 
-def _call_claude(system_prompt: str, user_prompt: str) -> str:
-    import anthropic
-
-    if not Config.ANTHROPIC_API_KEY:
-        raise ValueError("ANTHROPIC_API_KEY is missing in .env")
-    client = anthropic.Anthropic(api_key=Config.ANTHROPIC_API_KEY)
-    response = client.beta.messages.create(
-        model=Config.ANTHROPIC_MODEL,
-        max_tokens=16000,
-        system=system_prompt,
-        messages=[{"role": "user", "content": user_prompt}],
-        output_config={"effort": "medium"},
-        # If a safety classifier declines, the API retries on a fallback model inside the same call.
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-    )
-    if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined to write this script; try a different story.")
-    return "".join(b.text for b in response.content if b.type == "text")
-
-
-def _call_ollama(system_prompt: str, user_prompt: str) -> str:
-    url = f"{Config.OLLAMA_BASE_URL.rstrip('/')}/api/generate"
-    payload = {
-        "model": Config.OLLAMA_MODEL,
-        "prompt": f"{system_prompt}\n\n{user_prompt}",
-        "stream": False,
-        "format": "json",
-    }
-    resp = requests.post(url, json=payload, timeout=120)
-    resp.raise_for_status()
-    return resp.json().get("response", "")
-
-
-def generate_script(
-    story: StoryCandidate,
-    video_format: str = "short",
-    title_style: str = "curiosity_gap",
-    feedback: str = "",
-) -> VideoScript:
-    """Generate a fact-grounded script with own_take and source-linked claims."""
-    system_prompt = _build_system_prompt(video_format, title_style)
+def _source_block(story: StoryCandidate) -> tuple[str, str]:
     sources = story.source_texts or [(story.url, story.article_text)]
     source_urls = ", ".join(url for url, _ in sources)
-    source_blocks = "\n\n".join(
-        f"--- SOURCE {i} ({url}) ---\n{text}" for i, (url, text) in enumerate(sources, start=1)
-    )
-    user_prompt = (
-        f"HEADLINE (as posted, may be loaded or one-sided): {story.title}\n"
-        f"SOURCE URLS: {source_urls}\n"
-        f"OUTLETS COVERING: {', '.join(story.outlets)} ({story.outlet_count} outlets, {story.upvotes} HN upvotes)\n\n"
-        f"SOURCES:\n{source_blocks}\n"
-    )
-    if feedback:
-        user_prompt += f"\nPREVIOUS DRAFT FAILED QUALITY CHECKS. FIX THESE ISSUES:\n{feedback}\n"
+    blocks = "\n\n".join(f"--- SOURCE {i} ({url}) ---\n{text}" for i, (url, text) in enumerate(sources, start=1))
+    return source_urls, blocks
 
-    if Config.LLM_PROVIDER == "claude":
-        raw = _call_claude(system_prompt, user_prompt)
-    elif Config.LLM_PROVIDER == "gemini":
-        raw = _call_gemini(system_prompt, user_prompt)
-    elif Config.LLM_PROVIDER == "ollama":
-        raw = _call_ollama(system_prompt, user_prompt)
-    else:
-        raise ValueError(f"Unsupported LLM_PROVIDER: {Config.LLM_PROVIDER}")
 
-    try:
-        data = _extract_json(raw)
-    except json.JSONDecodeError as exc:
-        raise ScriptFormatError(f"AI reply was not valid JSON: {exc}") from exc
-    scenes = [
-        Scene(
+def write_brief(story: StoryCandidate) -> dict:
+    """Step 5: the angle finder. Saved as brief.json in the run folder."""
+    source_urls, blocks = _source_block(story)
+    brief = ask_json(_BRIEF_PROMPT, f"TOPIC / HEADLINE: {story.title}\nSOURCE URLS: {source_urls}\n\nSOURCES:\n{blocks}")
+    if not isinstance(brief, dict):
+        raise ScriptFormatError("The story brief was not a JSON object.")
+    return brief
+
+
+def parse_script(data: dict, story: StoryCandidate, title_style: str) -> VideoScript:
+    """Turn the AI's JSON into a VideoScript (used by the writer and the editor)."""
+    scenes = []
+    for s in data.get("scenes", []):
+        if not s.get("narration"):
+            continue
+        card = s.get("card")
+        scenes.append(Scene(
             narration=s["narration"],
             visual_query=s.get("visual_query", "technology"),
-            on_screen_text=s.get("on_screen_text", "").strip(),
+            on_screen_text=str(s.get("on_screen_text", "")).strip(),
             beat=str(s.get("beat", "")).strip().lower(),
-        )
-        for s in data.get("scenes", [])
-        if s.get("narration")
-    ]
+            card=card if isinstance(card, dict) and card.get("kind") else None,
+        ))
     claims = [
-        ClaimSource(
-            claim=c.get("claim", "").strip(),
-            source_url=c.get("source_url", story.url).strip(),
-        )
+        ClaimSource(claim=c.get("claim", "").strip(), source_url=c.get("source_url", story.url).strip())
         for c in data.get("claims", [])
         if c.get("claim")
     ]
-
     return VideoScript(
         topic=story.title,
         title=data.get("title", story.title[:60]),
@@ -370,4 +353,52 @@ def generate_script(
         scenes=scenes,
         title_options=[str(t).strip() for t in data.get("title_options", []) if str(t).strip()][:2],
         pinned_comment=str(data.get("pinned_comment", "")).strip(),
+        short_type=story.short_type,
     )
+
+
+def attach_tip_cards(script: VideoScript, tip_test) -> None:
+    """The prompt card always shows the REAL tested prompt and excerpt, never text the writer made up."""
+    for scene in script.scenes:
+        if scene.card and scene.card.get("kind") == "prompt":
+            if tip_test is None:
+                scene.card = None
+            else:
+                scene.card = {"kind": "prompt", "prompt": tip_test.prompt, "answer": tip_test.excerpt}
+
+
+def generate_script(
+    story: StoryCandidate,
+    video_format: str = "short",
+    title_style: str = "curiosity_gap",
+    feedback: str = "",
+    brief: dict | None = None,
+    tip_test=None,
+) -> VideoScript:
+    """Generate a fact-grounded script with own_take and source-linked claims."""
+    system_prompt = _build_system_prompt(video_format, title_style, story.short_type)
+    source_urls, source_blocks = _source_block(story)
+    user_prompt = (
+        f"HEADLINE / TOPIC (as posted, may be loaded or one-sided): {story.title}\n"
+        f"SOURCE URLS: {source_urls}\n"
+        f"OUTLETS COVERING: {', '.join(story.outlets)} ({story.outlet_count} outlets, {story.upvotes} HN upvotes)\n\n"
+        f"SOURCES:\n{source_blocks}\n"
+    )
+    if brief:
+        user_prompt += "\nSTORY BRIEF (build the script on this angle):\n" + json.dumps(brief, indent=1, ensure_ascii=False) + "\n"
+    if tip_test is not None:
+        user_prompt += (
+            "\nTIP TEST: we ran the tip on a real AI. Describe ONLY results listed here; never claim more. "
+            "Cite it in claims with source_url \"tip_test.json\".\n" + tip_test.as_source_text()[:4000] + "\n"
+        )
+    if feedback:
+        user_prompt += f"\nPREVIOUS DRAFT FAILED QUALITY CHECKS. FIX THESE ISSUES:\n{feedback}\n"
+
+    raw = ask_llm(system_prompt, user_prompt, json_mode=True)
+    try:
+        data = extract_json(raw)
+    except json.JSONDecodeError as exc:
+        raise ScriptFormatError(f"AI reply was not valid JSON: {exc}") from exc
+    script = parse_script(data, story, title_style)
+    attach_tip_cards(script, tip_test)
+    return script

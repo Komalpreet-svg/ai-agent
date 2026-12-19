@@ -94,12 +94,14 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 
 ## Part A: Finding the right stories
 
-### Step 1: Update channel rules ⬜
+### Step 1: Update channel rules 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** RULES.md §0 already holds the channel definition; the script writer now also gets the Short type's own guide and an example script.
 **Goal:** the AI knows the new channel definition (AI only, smart-beginner level, the 4 Short types and their rules).
 **Files:** `RULES.md` (the script prompt reads it automatically)
 **Verify:** you read the new `RULES.md` and agree it describes the channel. Replay → script is aimed at beginners.
 
-### Step 2: Short types + topic bank ⬜
+### Step 2: Short types + topic bank 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `data/topic_bank.md` (30 starter ideas), `src/topic_bank.py` (weekly mix, never the same type twice in a row), `src/source_finder.py` (reliable sources via Google search, 2+ independent sources required; `--ideas` adds ideas from Reddit and Google/YouTube suggestions under "suggested", ideas only). `main.py --type smarter|changing|how|news`.
 **Goal:** the agent can make all 4 Short types, not only news.
 **Changes:**
 - A topic bank `data/topic_bank.md` with ideas for types ①②③ (Claude drafts 30 starter ideas; you edit or add anytime)
@@ -109,7 +111,8 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 **Files:** new `src/topic_bank.py`, `main.py`, `src/script_writer.py`
 **Verify:** you review the 30 starter ideas: would you watch these? Then generate one script of type ② or ③. Clear? Correct?
 
-### Step 3: "Use AI Smarter" with a real test ⬜
+### Step 3: "Use AI Smarter" with a real test 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `src/tip_tester.py`: designs the test prompt, runs it fresh on the AI, a separate check judges it and copies a word-for-word excerpt. Saved as `tip_test.json`; if the tip doesn't work, no Short is made from it. Claims cite `tip_test.json`; the prompt card shows the real prompt and excerpt.
 **Goal:** type ① tips are proven, not just claimed.
 **Changes:**
 - The agent runs the tip's prompt on a real AI and saves the real answer (`tip_test.json`)
@@ -118,7 +121,8 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 **Files:** new `src/tip_tester.py`, `src/script_writer.py`
 **Verify:** read `tip_test.json` and the script. Does the tip really work? Does the script match the real answer?
 
-### Step 3b: AI-only news + AI-focused sources ⬜
+### Step 3b: AI-only news + AI-focused sources 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** AI-keyword filter, AI sections of The Verge, TechCrunch, Ars Technica, MIT Tech Review, The Guardian, BBC Tech, plus lab blogs (counted as the company's claim, never as independent). One AI call rates each headline 0-10 for "changes something for students/professionals"; news needs 6+, 2+ outlets and an independent source, otherwise another type. Check with `python main.py --list-stories`.
 **Goal:** when type ④ runs, it picks only important AI stories.
 **Changes:**
 - Drop non-AI tech stories; score "does this change something for students or professionals?"
@@ -139,13 +143,15 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 **Result (2026-12-13, water story):** flash-lite failed the checks on the first try 2/2 and wrote fact lists; `gemini-3.8-flash` passed 5/5 on the first try and wrote scripts with tension. Switched to `gemini-3.8-flash` (free) with automatic retry and fallback to flash-lite (it returned 503 "high demand" 2 of 5 times). OpenAI key added but has no credits.
 **Also added:** `LESSONS.md`, real results from each published Short, read by the script writer before every script.
 
-### Step 5: Angle finder ("story brief") ⬜
+### Step 5: Angle finder ("story brief") 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `write_brief()` in `src/script_writer.py` → `brief.json` (surprise, what changed, why the viewer cares, the one question + answer, analogy, catch, our take, jargon to explain); the script is written on it.
 **Goal:** before writing, the AI decides *why this matters to a student or professional*.
 **Change:** a new first AI call returns a short brief: the surprise, what changed, what it means for the viewer, the one question the Short answers, an everyday analogy, and our take.
 **Files:** `src/script_writer.py`; the brief is saved as `brief.json` in the run folder.
 **Verify:** read `brief.json`. Is the angle interesting? Is the analogy correct? Is it based only on the sources?
 
-### Step 6: Explainer story prompt ⬜
+### Step 6: Explainer story prompt 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** plain-language rules, our take spoken in one scene tagged "take" (checked), one example per type in `prompts/examples/` (#6 and #5 are your real Shorts; the smarter and news examples are written by Claude, please replace them with your own once you have them). The fixed hook→promise→payoff→loop shape was NOT added, because of the 2026-12-15 "no fixed formula" decision. Length test: `SHORT_LENGTH=standard` (60-95 words) or `longer` (90-130) in `.env`.
 **Goal:** the script explains a story built on the brief, not a list of facts.
 **Changes:**
 - Story shape: hook → what happened (simple words) → why it matters to you → our take → loop line
@@ -157,7 +163,8 @@ No videos are rendered during Parts A and B (scripts only, `--dry-run`). Video w
 **Files:** `src/script_writer.py`, `src/compliance_checker.py` (length limits), new `prompts/` folder
 **Verify:** replay → script scorecard lines 2–5 should go up. All fact checks still pass.
 
-### Step 7: AI editor (review + rewrite) ⬜
+### Step 7: AI editor (review + rewrite) 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `src/script_editor.py`: scores the 6 scorecard lines + fact problems; any line below 4 → one rewrite; the rewrite is kept only if it passes every check. `script_draft.json` + `editor_report.txt` (scores before/after and the changed lines). Turn off with `SCRIPT_EDITOR=0`. Scorecard line 6 now means "complete, satisfying ending" (not "loop"), per the no-formula decision.
 **Goal:** a second AI pass judges the script like a YouTube editor and fixes weak scenes.
 **Change:** the editor scores the draft on the Script Scorecard; any line below 4 → rewrite with notes (max 1 rewrite). The editor's notes are saved to `editor_report.txt`.
 **Files:** new `src/script_editor.py`, `main.py`
@@ -178,7 +185,8 @@ If a type fails, we go back and fix that part of Part A/B first.
 ### Step C0: Video baseline ⬜
 **Goal:** render one Short from a gate-approved script with the **current** video editor (now with Pexels footage and your music) and score it with the Video Scorecard. This is the "before" for Steps 8–12.
 
-### Step 8: Your voice ⬜
+### Step 8: Your voice 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `TTS_PROVIDER=elevenlabs` + `ELEVENLABS_VOICE_ID` (your clone, with exact word timings for captions; edge-tts fallback for the whole video). Option B hybrid: before the voiceover the agent prints the "own take" line and waits while you save `own_take.m4a` in the run folder; that scene then uses your real recording (silence trimmed, levelled). `OWN_TAKE_RECORDING=off` to skip the pause. Still to do by you: make the voice clone, and the policy checklist below.
 **Goal:** narration in your own voice, unique to the channel, and safe under YouTube policy.
 **Voice test (2026-12-12):** user liked **Ava** (edge-tts `en-US-AvaMultilingualNeural`) and **Aoede** (Gemini `gemini-3.8-flash-tts`).
 - Now: `TTS_PROVIDER=gemini` (Aoede) with automatic fallback to Ava for the **whole** video.
@@ -208,7 +216,8 @@ If a type fails, we go back and fix that part of Part A/B first.
 - [ ] Keep each run folder (script, sources, tip tests) as proof of original work in case of a wrong flag or appeal.
 - [ ] Before applying for monetization, read YouTube's current YPP policy page; rules change often.
 
-### Step 9: Better visuals: Pexels video clips + smarter search 🟡 (first-frame check done 2026-12-16)
+### Step 9: Better visuals: Pexels video clips + smarter search 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built (2026-12-19):** Pexels **videos** first (sharp, not 4K, ≥3 s), then photos, then gradients. For the hook scene, video previews and photos are judged together by the first-frame check, and the chosen video is downloaded only after it wins. `PEXELS_VIDEOS=0` turns it off.
 **Goal:** moving footage instead of still photos, and visuals that match the sentence.
 **Changes:**
 - The AI writes concrete, filmable search terms ("student using laptop in library", not "data stream")
@@ -217,7 +226,8 @@ If a type fails, we go back and fix that part of Part A/B first.
 **Verify:** watch the video, then score Video Scorecard lines 1 and 2. Check every clip is from Pexels (no copyright risk).
 **Done first (after Short #4):** `src/first_frame.py` looks at 8 photos for the hook scene, drops dark ones, and one Gemini vision call scores each for "shows the hook's object, AI obvious, not a person reacting, nothing unsafe". The best go first. Each run saves `first_frame.png` + `first_frame_report.txt`. Tested on Short #4's real photos: gamer photo too dark (34), the other two 2/10 → WARNING. The script prompt and quality check now also flag emotion searches ("frustrated man yelling") and headlines that need the voice to make sense.
 
-### Step 10: Data cards, prompt cards & simple diagrams ⬜
+### Step 10: Data cards, prompt cards & simple diagrams 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `src/data_cards.py`: prompt card ("WE TESTED IT": the real prompt types in, then the real answer excerpt), number card (counts up; the check makes sure the same scene says that number, max 2), diagram (2-4 steps appear one by one). The script writer chooses cards per scene; content stays in the top two thirds, clear of captions.
 **Goal:** our own designed visuals where stock footage can't help:
 - **Prompt cards** for type ①: the real prompt typing in, then the real AI answer (from Step 3), as a clean chat-style card with no brand logos
 - **Number cards**: a key number animated (e.g. "2.6%" counting up)
@@ -225,12 +235,14 @@ If a type fails, we go back and fix that part of Part A/B first.
 **Files:** new `src/data_cards.py`, `src/video_builder.py`
 **Verify:** prompt cards show exactly the tested prompt and answer; numbers exactly match the narration (quality check stays enforced); diagrams are correct and easy to read on a phone.
 
-### Step 11: Animated captions ⬜
+### Step 11: Animated captions 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** karaoke `.ass` captions: 2-word groups pop in, the spoken word turns yellow, placed at ~70% height clear of the Shorts buttons. `KARAOKE_CAPTIONS=0` goes back to the old SRT captions.
 **Goal:** the spoken word is highlighted in colour and pops in (karaoke style), easy to follow on mute.
 **Files:** `src/voiceover.py` (ASS subtitles instead of SRT), `src/video_builder.py`
 **Verify:** captions stay in sync with the voice, and the YouTube Shorts buttons don't cover them.
 
-### Step 12: Transitions + sound effects ⬜
+### Step 12: Transitions + sound effects 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** 0.25 s transitions between scenes (slide, zoom, wipe, rotating), timed so each scene still starts with its voice; a soft whoosh on scene cuts and a pop on number/prompt cards, generated locally with FFmpeg, mixed well under the voice. `TRANSITIONS=0` / `SOUND_EFFECTS=0` to turn off.
 **Goal:** quick whip/zoom transitions between scenes, a soft whoosh on cuts and a pop on numbers. The sounds are generated locally, so there's no copyright risk.
 **Files:** `src/video_builder.py`
 **Verify:** feels energetic but not noisy; voice always clearly on top.
@@ -239,26 +251,22 @@ If a type fails, we go back and fix that part of Part A/B first.
 
 ## Part D: Daily routine & learning
 
-### Step 13: Daily routine ⬜
+### Step 13: Daily routine 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `python main.py --daily`: picks today's type from the weekly mix, tries a second type if the first can't pass, otherwise skips the day and saves `output/SKIPPED_<date>.txt` with the reasons. The y/N approval stays.
 **Goal:** one simple daily command (or a scheduled job) that makes the day's Short and waits for your approval.
 **Changes:** if no story or explainer passes the quality checks, it **skips the day** and tells you why. The `y/N` approval step stays.
-✅ Done early (2026-12-12): `src/upload_details.py` saves `upload_details.txt` with every run: 3 title options, description with sources + AI disclosure + max 5 hashtags, tags, pinned comment, suggested post time (18-21 IST tested), upload settings, pre-publish checklist and what to check after 24-48h. The API uploader uses the same description and tags. Ready to copy-paste for **manual upload**. API uploads stay private until Google's YouTube API audit is passed, so uploading by hand is the default for now.
+✅ Done early (2026-12-12): `src/upload_details.py` saves `upload_details.txt` with every run: 3 title options, description with sources + AI disclosure + max 5 hashtags, tags, pinned comment, suggested post time (18-21 IST tested), upload settings, pre-publish checklist and what to check after 24-48h. The API uploader uses the same description and tags. Ready to copy-paste for **manual upload**. Update 2026-12-19: since 2026-11-02 YouTube no longer locks API uploads from unaudited projects to private, so `--daily --auto` uploads and schedules each Short to go public at PUBLISH_TIME (19:45) on Smarter With AI.
 **Verify:** run it 3 days in a row. Did it pick well? How long did your review take?
 
-### Step 14: Audience retention feedback ⬜
+### Step 14: Audience retention feedback 🔄 (code built 2026-12-19; waiting for your check and score)
+**Built:** `--link-video <run folder> <video id>` after a manual upload; `--collect-metrics` now also reads each Short's retention curve (YouTube Analytics API, separate login token so uploads aren't affected), finds the biggest drop and the scene playing then (`timeline.json`), and writes `data/retention_notes.md` with a per-type summary. The script writer reads it before every script. Needs `client_secrets.json` with the YouTube Analytics API enabled.
 **Goal:** learn *where* viewers drop off, and feed that into the next script's prompt.
 **Needs:** `client_secrets.json` (YouTube API) and about 2 weeks of uploaded Shorts.
 **Files:** `src/metrics.py`, `src/store.py`, `src/script_writer.py`
 **Verify:** the next script prompt includes a note like "viewers drop at second 8 in news Shorts (context too slow)". Also compare which Short type and length hold viewers better.
 
----
 
-## Later (not now)
-- **AI Tool Spotlight** Shorts: need real screen recordings of the tool working. Stock footage can't show a tool. Revisit after Step 14.
-- Weekly long-form video, once the Shorts find an audience.
-- **VideoDB** (cloud video editing/search, paid credits): considered on 2026-12-12 and **not used for the core editor**, because FFmpeg does all planned edits for free on the Mac. Revisit for searching long screen recordings and cutting them into Shorts (AI Tool Spotlight).
 
----
 
 ## Progress Log
 
@@ -282,3 +290,4 @@ If a type fails, we go back and fix that part of Part A/B first.
 | 2026-12-16 | Short #5 made (can AI detectors tell if you used ChatGPT?, 0:35) | AI draft good on facts; garbled coffee/spiders analogy and 61.22% rewritten | – | ONE change vs #3/#4 on purpose: the opening. First-frame check picked a bright laptop-typing photo (9/10 of 8); headline works with sound off. Same ~34 s length so the opening is what we test. All facts are from 2023 and the script says so |
 | 2026-12-17 | Short #5 results + topic-variety rule | 25.9% stayed (up from 19.9%), ~57% viewed, 83 engaged views, 5 likes, 0 shares | – | Stay rate fell while every title said ChatGPT. New rule: at most 1 in 3 Shorts names one product; prefer real problems AI helps with. Agent sees recent titles; quality check warns |
 | 2026-12-17 | Short #6 made (AI helps doctors find breast cancer, MASAI trial, 0:35) | Not ChatGPT. Lancet trial, independent sources, the catch spoken. AI draft overclaimed ("AI caught 29%", "burnout") → rewritten | – | First-frame check chose a TEETH x-ray; Pexels mammogram results had nudity (check blocked them). Check now scores lookalike subjects 0-3. First frame: pink ribbon + "With AI: 29% more cancers". 12% interval-cancer drop left out: not statistically significant |
+| 2026-12-19 | Steps 1-3b, 5-14 built | – | – | Code for every remaining step built in one go (user asked to implement all). Each step stays 🔄 until you run its Verify check and score it. Not done by the agent: making your voice clone, YouTube policy checklist, scoring. |

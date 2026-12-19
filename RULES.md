@@ -86,6 +86,8 @@ Every Short gets the shape that fits ITS story. Two Shorts in a row should not f
 - **The first 2 seconds decide everything** (Short #1: 72% swiped away; its first frame was a still, black-and-white tennis photo that looked like sports content, not AI). Scene 1's headline must be the viewer's question or a surprising fact in plain words (e.g. "1 ChatGPT question = how much water?"), never a product or model name. The first shot must be bright and moving, and it must make the AI angle obvious at a glance. The voice starts at 0.0 s.
 - **Pacing**: the picture or camera move changes at least every ~2.8 seconds.
 - **Captions**: big, bold, burned in (many viewers watch muted).
+- **Our own cards** (no logos, no product screenshots): a prompt card shows only the real tested prompt and answer (type ①); a number card shows a number the same scene says, exactly; diagrams have 2-4 short steps.
+- **Our take** is spoken in one scene tagged "take", short enough to stand alone: the creator may record that line in their own voice.
 - **Quality gate**: every script must pass `run_quality_checks()` (max 1 retry), otherwise stop before rendering.
 - **Improve from data**: check where viewers drop off (YouTube Studio → Analytics → Audience retention) and fix that part in the next videos.
 

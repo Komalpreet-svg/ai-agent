@@ -43,6 +43,23 @@ def _connect() -> sqlite3.Connection:
         )
         """
     )
+    # Step 14: newer columns (added to older databases without losing anything)
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(videos)").fetchall()}
+    for column, kind in (("short_type", "TEXT"), ("run_dir", "TEXT"), ("duration_sec", "REAL"), ("word_count", "INTEGER")):
+        if column not in existing:
+            conn.execute(f"ALTER TABLE videos ADD COLUMN {column} {kind}")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS retention (
+            video_id TEXT PRIMARY KEY,
+            fetched_at TEXT NOT NULL,
+            curve TEXT NOT NULL,          -- JSON [[elapsed_ratio, audience_watch_ratio], ...]
+            duration_sec REAL,
+            stayed_ratio REAL,            -- share still watching at ~3 s
+            end_ratio REAL                -- share still watching at the end
+        )
+        """
+    )
     conn.commit()
     return conn
 
@@ -65,15 +82,20 @@ def save_video_record(
     posting_hour: int,
     video_format: str,
     narration: str,
+    short_type: str = "",
+    run_dir: str = "",
+    duration_sec: float | None = None,
 ) -> int:
     now = datetime.now(timezone.utc).isoformat()
     with _connect() as conn:
         cur = conn.execute(
             """
-            INSERT INTO videos (video_id, topic, title, title_style, posting_hour, video_format, narration, views, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+            INSERT INTO videos (video_id, topic, title, title_style, posting_hour, video_format, narration, views,
+                                created_at, short_type, run_dir, duration_sec, word_count)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
             """,
-            (video_id, topic, title, title_style, posting_hour, video_format, narration, now),
+            (video_id, topic, title, title_style, posting_hour, video_format, narration, now,
+             short_type, run_dir, duration_sec, len(narration.split())),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -126,3 +148,35 @@ def choose_best_posting_hour_and_style(
         chosen_style = str(best_s["title_style"])
 
     return chosen_hour, chosen_style
+
+
+def link_video_to_run(video_id: str, run_dir: str) -> bool:
+    """Step 14: you uploaded by hand: remember which run folder a YouTube video id belongs to."""
+    with _connect() as conn:
+        row = conn.execute("SELECT id FROM videos WHERE run_dir = ? ORDER BY id DESC LIMIT 1", (run_dir,)).fetchone()
+        if row:
+            conn.execute("UPDATE videos SET video_id = ? WHERE id = ?", (video_id, row["id"]))
+            conn.commit()
+            return True
+    return False
+
+
+def get_linked_videos() -> list[dict]:
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT video_id, title, short_type, run_dir, duration_sec, word_count FROM videos "
+            "WHERE video_id IS NOT NULL AND video_id != '' ORDER BY id DESC"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def save_retention(video_id: str, curve: list, duration_sec: float | None, stayed: float | None, end: float | None) -> None:
+    import json
+
+    with _connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO retention (video_id, fetched_at, curve, duration_sec, stayed_ratio, end_ratio) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (video_id, datetime.now(timezone.utc).isoformat(), json.dumps(curve), duration_sec, stayed, end),
+        )
+        conn.commit()

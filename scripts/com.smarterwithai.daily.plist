@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Makes AND posts today's Short every day at 16:00 on this Mac (it must be awake and online), with no
+     approval step. It posts only to "Smarter With AI" and only when every automatic check passes; otherwise
+     the run folder gets NOT_POSTED.txt (post it by hand with: python main.py --upload "output/<run folder>").
+     The upload is scheduled for the evening slot. Log: output/daily.log
+     Install:   cp scripts/com.smarterwithai.daily.plist ~/Library/LaunchAgents/
+                launchctl load ~/Library/LaunchAgents/com.smarterwithai.daily.plist
+     Remove:    launchctl unload ~/Library/LaunchAgents/com.smarterwithai.daily.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.smarterwithai.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>cd "/Users/komalpreetsingh/ai agent" &amp;&amp; OWN_TAKE_RECORDING=off .venv/bin/python main.py --daily --auto &gt;&gt; output/daily.log 2&gt;&amp;1</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>0</integer></dict>
+</dict>
+</plist>

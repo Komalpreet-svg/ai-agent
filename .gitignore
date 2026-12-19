@@ -1,11 +1,13 @@
 # Secrets: never commit
 .env
 client_secrets.json
+client_secret*.json
 token*.json
 *.pickle
 
 # Local data and generated media
-data/
+data/*
+!data/topic_bank.md
 output/
 assets/music/
 *.mp4

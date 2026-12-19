@@ -39,3 +39,36 @@ python main.py --format short --no-upload
 # Daily metrics collection (feeds the learning loop)
 python main.py --collect-metrics
 ```
+
+## Smarter With AI workflow (IMPROVEMENT_PLAN.md steps 1-14)
+```bash
+# Today's Short: weekly mix of the 4 types, falls back to another type, skips the day if nothing is good (Step 13)
+python main.py --daily                  # add --dry-run for the script only, --no-upload to stop before upload
+
+# Fully automatic: make AND post today's Short to "Smarter With AI" with no y/N step (or AUTO_PUBLISH=1 in .env).
+# Posts only when every automatic check passes; otherwise leaves NOT_POSTED.txt in the run folder.
+python main.py --daily --auto
+# Daily at 16:00: cp scripts/com.smarterwithai.daily.plist ~/Library/LaunchAgents/ && launchctl load ~/Library/LaunchAgents/com.smarterwithai.daily.plist
+
+# What's going viral in AI Shorts (like Studio's Research tab): patterns -> data/viral_insights.md, new ideas
+# at the top of data/topic_bank.md. --daily refreshes it automatically once a week.
+python main.py --viral
+
+# One Short of a chosen type (Step 2): smarter | changing | how | news
+python main.py --type how --dry-run
+
+# Top 10 AI stories today, with "does it matter to viewers?" scores (Step 3b)
+python main.py --list-stories
+
+# New topic ideas from real questions (Reddit, Google/YouTube suggestions) -> data/topic_bank.md "suggested"
+python main.py --ideas
+
+# After uploading by hand: connect the video to its run folder, so retention data can be read (Step 14)
+python main.py --link-video "output/<run folder>" <youtube video id>
+python main.py --collect-metrics        # views + retention curves -> data/retention_notes.md
+```
+What each run folder now contains: `story.json`, `brief.json` (the angle, Step 5), `tip_test.json` (type ①,
+the real prompt and answer, Step 3), `script_draft.json` + `editor_report.txt` (AI editor, Step 7),
+`script.json`, `quality_report.txt`, `upload_details.txt`, and after rendering `final_short.mp4`,
+`timeline.json`, `first_frame.png`, thumbnails. To use your own voice for the "own take" line, save
+`own_take.m4a` in the run folder when the agent asks (Step 8).

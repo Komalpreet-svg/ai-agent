@@ -64,6 +64,8 @@ def build_description(script: VideoScript, allowed_urls: list[str] | None = None
     sources = unique_sources(script, allowed_urls)
     if sources:
         parts.append("📚 Sources:\n" + "\n".join(sources))
+    if any(c.source_url == "tip_test.json" for c in script.claims):
+        parts.append("🧪 We tested this tip ourselves on a real AI before making this video.")
     parts += [CHANNEL_FOOTER, AI_DISCLOSURE, " ".join(build_hashtags(script))]
     return "\n\n".join(parts)
 
@@ -86,7 +88,10 @@ def build_tags(script: VideoScript) -> list[str]:
 def suggest_post_time(posting_hour: int, now: datetime | None = None) -> str:
     """Next occurrence of the learned posting hour, in local time (the Mac's timezone)."""
     now = (now or datetime.now()).astimezone()
-    target = now.replace(hour=posting_hour, minute=0, second=0, microsecond=0)
+    from config import Config
+
+    hour, minute = Config.publish_hour_minute()  # fixed daily slot (PUBLISH_TIME)
+    target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if target <= now + timedelta(minutes=15):
         target += timedelta(days=1)
     day = "today" if target.date() == now.date() else "tomorrow"

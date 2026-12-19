@@ -21,6 +21,25 @@ OPINION_HOSTS = (
 )
 
 
+# AI companies' own blogs: useful as a source, but it is the company's claim, not independent confirmation.
+COMPANY_HOSTS = (
+    "openai.com", "blog.google", "deepmind.google", "anthropic.com", "ai.meta.com", "about.fb.com",
+    "blogs.microsoft.com", "microsoft.com", "nvidia.com", "x.ai", "mistral.ai", "apple.com",
+)
+
+# Step 3b: a story must clearly be about AI.
+AI_PATTERN = re.compile(
+    r"\b(ai|a\.i\.|artificial intelligence|machine learning|deep learning|neural|llms?|chatbots?|chatgpt|"
+    r"openai|gemini|claude|anthropic|copilot|deepmind|gpt-?\d*|generative|genai|large language model|"
+    r"deepfakes?|grok|llama|mistral|midjourney|agents?|agentic|robots?|robotics|algorithm)\b",
+    re.IGNORECASE,
+)
+
+
+def is_ai_story(title: str) -> bool:
+    return bool(AI_PATTERN.search(title))
+
+
 def host_of(url: str) -> str:
     host = urlparse(url).netloc.lower()
     return host[4:] if host.startswith("www.") else host
@@ -29,6 +48,16 @@ def host_of(url: str) -> str:
 def is_opinion_host(url: str) -> bool:
     host = host_of(url)
     return any(host == h or host.endswith("." + h) for h in OPINION_HOSTS)
+
+
+def is_company_host(url: str) -> bool:
+    host = host_of(url)
+    return any(host == h or host.endswith("." + h) for h in COMPANY_HOSTS)
+
+
+def is_independent(url: str) -> bool:
+    """A newsroom, journal or university: not a personal blog/social post and not the company itself."""
+    return not is_opinion_host(url) and not is_company_host(url)
 
 
 @dataclass
@@ -41,6 +70,11 @@ class StoryCandidate:
     article_text: str = ""
     # (url, extracted text) for every source the script is allowed to use
     source_texts: list[tuple[str, str]] = field(default_factory=list)
+    # Step 2: which kind of Short this story is for: smarter | changing | how | news
+    short_type: str = "news"
+    # Step 3b: 0-10 "does this change something for students or professionals?" (-1 = not rated)
+    relevance: int = -1
+    relevance_note: str = ""
 
     @property
     def outlet_count(self) -> int:
@@ -48,7 +82,7 @@ class StoryCandidate:
 
     @property
     def has_independent_source(self) -> bool:
-        return any(not is_opinion_host(u) for u in self.related_urls)
+        return any(is_independent(u) for u in self.related_urls)
 
     @property
     def score(self) -> int:
@@ -57,6 +91,9 @@ class StoryCandidate:
         score = min(self.upvotes, 600) + 250 * (self.outlet_count - 1)
         if not self.has_independent_source:
             score //= 4
+        if self.relevance >= 0:
+            # Step 3b: what it changes for a student or professional matters more than buzz.
+            score = score * (self.relevance + 1) // 6
         return score
 
 
@@ -193,8 +230,40 @@ def gather_sources(story: StoryCandidate, max_sources: int = 3) -> list[tuple[st
     return sources
 
 
-def collect_and_rank_stories() -> list[StoryCandidate]:
-    """Collect from Hacker News + tech RSS, cluster by coverage, and rank."""
-    raw = fetch_hacker_news() + fetch_tech_rss()
+_RELEVANCE_PROMPT = """You pick stories for "Smarter With AI", a YouTube Shorts channel that explains AI to students,
+working professionals and curious beginners. We only cover BIG AI news: things that change something real for
+a student, a worker or everyday life. Model launches with only benchmark numbers, funding rounds, lawsuits
+between companies and executive drama score low unless they clearly change something for ordinary people.
+
+Rate each headline 0-10: "Does this change something for students or professionals, and is it clearly about AI?"
+Reply with ONLY JSON: [{"i": 0, "score": 7, "why": "eight words max"}, ...]"""
+
+
+def rate_relevance(stories: list[StoryCandidate]) -> None:
+    """One AI call rates every headline (sets .relevance). On failure, stories keep relevance -1."""
+    if not stories:
+        return
+    from src.llm import ask_json
+
+    listing = "\n".join(f"{i}. {s.title} ({', '.join(s.outlets)})" for i, s in enumerate(stories))
+    try:
+        rows = ask_json(_RELEVANCE_PROMPT, f"HEADLINES:\n{listing}")
+        for row in rows:
+            i = int(row.get("i", -1))
+            if 0 <= i < len(stories):
+                stories[i].relevance = max(0, min(10, int(row.get("score", 0))))
+                stories[i].relevance_note = str(row.get("why", ""))
+    except Exception as exc:
+        print(f"[Collector] Relevance rating skipped: {exc}")
+
+
+def collect_and_rank_stories(ai_only: bool = True, rate: bool = True) -> list[StoryCandidate]:
+    """Collect from Hacker News + AI/tech RSS, keep AI stories only, cluster by coverage, rate and rank."""
+    raw = fetch_hacker_news(limit=40) + fetch_tech_rss()
+    if ai_only:
+        raw = [s for s in raw if is_ai_story(s.title)]
     ranked = _cluster_and_rank(raw)
+    if rate:
+        rate_relevance(ranked[:20])
+        ranked = sorted(ranked, key=lambda c: c.score, reverse=True)
     return ranked

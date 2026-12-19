@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from google.auth.transport.requests import Request
@@ -18,6 +19,33 @@ SCOPES = [
 TOKEN_FILE = BASE_DIR / "data" / "youtube_token.json"
 
 
+def find_client_secrets() -> "Path | None":
+    """The OAuth client file from Google Cloud: client_secrets.json, client_secret.json, or Google's own
+    download name client_secret_<id>.apps.googleusercontent.com.json, in the agent folder."""
+    for name in ("client_secrets.json", "client_secret.json"):
+        if (BASE_DIR / name).exists():
+            return BASE_DIR / name
+    found = sorted(BASE_DIR.glob("client_secret*.json"))
+    return found[0] if found else None
+
+
+# Only this channel may receive uploads (user rule, 2026-12-19). Override with YOUTUBE_CHANNEL_TITLE in .env.
+REQUIRED_CHANNEL = os.getenv("YOUTUBE_CHANNEL_TITLE", "Smarter With AI")
+
+
+def check_channel(youtube) -> str:
+    """Refuse to continue unless the signed-in channel is the Smarter With AI channel. Returns its id."""
+    items = youtube.channels().list(part="snippet", mine=True).execute().get("items", [])
+    titles = [c["snippet"]["title"] for c in items]
+    for c in items:
+        if c["snippet"]["title"].strip().lower() == REQUIRED_CHANNEL.strip().lower():
+            return c["id"]
+    raise RuntimeError(
+        f"Signed in to {titles or 'no channel'}, not '{REQUIRED_CHANNEL}'. Nothing was uploaded. "
+        f"Delete {TOKEN_FILE} and run again; at the Google sign-in, choose the '{REQUIRED_CHANNEL}' channel."
+    )
+
+
 def get_youtube_service():
     """Authenticate and return a YouTube Data API v3 service client."""
     creds = None
@@ -28,10 +56,11 @@ def get_youtube_service():
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
         else:
-            secrets_file = BASE_DIR / "client_secrets.json"
-            if not secrets_file.exists():
+            secrets_file = find_client_secrets()
+            if secrets_file is None:
                 raise FileNotFoundError(
-                    f"Missing {secrets_file}. Download OAuth 2.0 Client ID JSON from Google Cloud Console."
+                    f"Missing client_secret.json in {BASE_DIR}. Download the OAuth 2.0 Client ID (Desktop app) "
+                    "JSON from Google Cloud Console and save it there."
                 )
             flow = InstalledAppFlow.from_client_secrets_file(str(secrets_file), SCOPES)
             creds = flow.run_local_server(port=0)
@@ -45,7 +74,10 @@ def get_youtube_service():
 def _next_publish_at_iso(posting_hour: int) -> str:
     """Compute the next local-hour timestamp in UTC RFC3339 format for YouTube scheduling."""
     now_local = datetime.now().astimezone()
-    target = now_local.replace(hour=posting_hour, minute=0, second=0, microsecond=0)
+    from config import Config
+
+    hour, minute = Config.publish_hour_minute()  # fixed daily slot (PUBLISH_TIME), not the learned hour
+    target = now_local.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if target <= now_local + timedelta(minutes=15):
         target += timedelta(days=1)
     return target.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -61,6 +93,7 @@ def upload_to_youtube(
 ) -> tuple[str, str]:
     """Upload video with AI-voice disclosure (containsSyntheticMedia=True) and optional schedule."""
     youtube = get_youtube_service()
+    check_channel(youtube)  # never post to any other channel
 
     status_body: dict = {
         "privacyStatus": "private" if schedule_publish else privacy_status,
